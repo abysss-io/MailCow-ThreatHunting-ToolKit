@@ -1,0 +1,8 @@
+# hunt output is evidence: never commit it
+mailcow-hunt-*/
+mailcow-hunt-*.tar.gz
+mailcow-hunt-*.tar.gz.sha256
+*.log
+
+# demo output
+demo/output/

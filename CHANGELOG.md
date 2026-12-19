@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-19
+
+First public release by [ABYSSS](https://abysss.io).
+
+### Hunts
+
+- **Sync jobs (imapsync):** command-running options in `custom_params` (raw string and the 2026-11 JSON list),
+  options kept in `custom_params_legacy` by the 2026-11 migration, Perl in `regextrans2`, an altered
+  `custom_params` column type, external source hosts, OAuth endpoints on internal or plain-HTTP addresses,
+  dry-run jobs on short intervals, create-run-delete churn and mailbox users granted their own sync jobs.
+- **Database:** triggers, events, routines and views beyond the stock set, UDFs loaded from shared libraries,
+  query logs written outside the data directory, unexpected MariaDB accounts, admins, domain admins, FIDO2
+  keys and API keys created in the window, API keys without IP checks, app passwords, OAuth clients, identity
+  providers over plain HTTP or without certificate checks, SOGo `{PLAIN}` passwords.
+- **Mail flow and access:** external aliases, BCC and recipient maps, transports, relayhosts, TLS policy
+  overrides, sieve redirects and extensions, SOGo forwards, sender ACLs allowing `*`, Pushover notifications,
+  recovery addresses outside the organisation, folder ACLs shared with `anyone` or outside addresses, quarantine
+  notifications redirected, postfix `always_bcc` and public `mynetworks`.
+- **Filter evasion:** spam allow-lists accepting every sender, forwarding hosts skipping filtering, Fail2ban
+  allow-lists exempting public networks, unbound forwarders and local data.
+- **mailcow files:** hooks by content, magic and inode birth time, webroot drift against git, authentication
+  code changed to write or send data, `custom-theme.js` making requests, nginx includes mirroring request
+  bodies, PHP `auto_prepend_file`, `SOGoTrustProxyAuthentication`, `vars.local.inc.php` re-enabling blocked
+  imapsync options, rspamd, postfix and compose overrides.
+- **`mailcow.conf` and Redis posture:** static Dovecot master user, `API_KEY` and `API_ALLOW_FROM`, database and
+  Redis ports on every interface; Redis protected configs, persistence path, replication, modules, ACL users and
+  script in the UI texts.
+- **Containers, processes, host, network and logs:** image provenance against the compose files, privileged
+  containers and `docker.sock` mounts, loader variables, ofelia labels, layer diffs, setuid files, `exec -a`
+  masquerades, deleted and unowned binaries, back-dated files, hidden SSH servers, persistence in cron, systemd
+  and shell startup files, container egress, submissions per authenticated sender and every log source mailcow
+  keeps.
+
+### Reporting
+
+- Markdown and self-contained HTML reports (`REPORT.md`, `REPORT.html`) with verdict, severity counts, a
+  filterable findings table, coverage and triage order, plus `FINDINGS.tsv`, `MANIFEST.sha256` and a
+  compressed, hashed evidence archive.
+- Every finding carries a severity, a confidence, a MITRE ATT&CK technique, an evidence path and a detail line
+  that says what a benign explanation would look like.
+- Secrets (password hashes, API keys, OAuth and identity-provider secrets, `mailcow.conf` and container
+  environment secrets) are masked before they are written.
+
+### Project
+
+- Indicator-free by default; supply your own with `--ioc` / `--ioc-file`.
+- Unit tests, a reproducible lab test against a real mailcow and a one-command demo sandbox, all run in CI.
+- Contributing guide, security policy, code of conduct, issue and pull-request templates.
+
+[1.0.0]: https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/tag/v1.0.0

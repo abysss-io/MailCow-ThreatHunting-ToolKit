@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability in the kit
+    url: https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/security/advisories/new
+    about: Private disclosure. Please do not open a public issue.
+  - name: Vulnerabilities in mailcow itself
+    url: https://github.com/mailcow/mailcow-dockerized/security
+    about: Report those to the mailcow project.

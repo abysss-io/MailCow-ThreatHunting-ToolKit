@@ -1,0 +1,19 @@
+name: False positive
+description: A finding fires on something legitimate
+labels: [false-positive]
+body:
+  - type: markdown
+    attributes:
+      value: Paste only the finding line and what the object really is. Never the evidence package.
+  - type: input
+    id: version
+    attributes: {label: Kit and mailcow version, description: "e.g. 1.0.0 on mailcow 2026-11b"}
+    validations: {required: true}
+  - type: textarea
+    id: finding
+    attributes: {label: Finding, description: "The line from FINDINGS.tsv (severity, category, title, detail). Redact names and addresses.", render: text}
+    validations: {required: true}
+  - type: textarea
+    id: explanation
+    attributes: {label: What it really is, description: "Why it is legitimate, and whether it is stock mailcow behaviour or a local decision"}
+    validations: {required: true}

@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: ShellCheck
+        run: |
+          shellcheck -S warning -e SC2034,SC1090 mailcow-threat-hunt.sh tests/unit.sh tests/lab/seed.sh tests/lab/assert.sh \
+            demo/run-demo.sh demo/sandbox/entrypoint.sh demo/sandbox/inside.sh demo/sandbox/seed-sandbox.sh demo/sandbox/stub/service.sh
+      - name: Syntax
+        run: bash -n mailcow-threat-hunt.sh
+      - name: Unit tests (mawk)
+        run: sudo apt-get install -y -qq mawk >/dev/null && sudo update-alternatives --set awk /usr/bin/mawk && tests/unit.sh
+      - name: Unit tests (gawk)
+        run: sudo apt-get install -y -qq gawk >/dev/null && sudo update-alternatives --set awk /usr/bin/gawk && tests/unit.sh
+      - name: CLI contract
+        run: |
+          ./mailcow-threat-hunt.sh --version | grep -q 'ABYSSS'
+          ./mailcow-threat-hunt.sh --help | grep -q -- '--ioc-file'
+          ./mailcow-threat-hunt.sh --ioc 'foo:bar' && exit 1 || [ $? -eq 1 ]
+
+  demo-end-to-end:
+    needs: lint-and-unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run the demo sandbox (simulated mailcow, seeded, hunted, asserted)
+        run: demo/run-demo.sh --out "$RUNNER_TEMP/demo-report"
+      - name: Upload the demo report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: demo-report
+          path: ${{ runner.temp }}/demo-report
+          retention-days: 14

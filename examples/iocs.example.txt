@@ -1,0 +1,20 @@
+# Indicator file for mailcow-threat-hunt.sh --ioc-file
+# One TYPE:VALUE per line. Blank lines and lines starting with # are ignored.
+# Every value below is a documentation placeholder (RFC 2606 / RFC 5737) - replace with your own.
+
+domain:c2.example.net
+ip:203.0.113.7
+ip:2001:db8::dead
+hash:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+string:replace-with-a-unique-implant-string
+path:/usr/bin/replace-with-implant-name
+port:4444
+banner:SSH-2.0-OpenSSH_6.6
+hookname:replace-with-hook-file-name
+mtime:2020-01-01 00:00:00
+account:compromised.user@example.org
+
+# Known-benign values: matches are reported as INFO instead of being re-triaged
+allow-ip:198.51.100.9
+allow-string:replace-with-known-benign-string
+allow-argv0:/usr/sbin/example-daemon=/usr/bin/python3

@@ -1,0 +1,144 @@
+
+=== discovery
+hunt_start_utc=2026-12-08T18:09:01Z
+host=mx1.demo.example
+os=Ubuntu 24.04.5 LTS
+kernel=7.0.0-44-generic
+mailcow_dir=/opt/mailcow-dockerized
+compose_project=mailcowdockerized
+mysql_container=mailcowdockerized-mysql-mailcow-1 (client=mariadb db=mailcow)
+redis_container=mailcowdockerized-redis-mailcow-1
+dovecot_container=mailcowdockerized-dovecot-mailcow-1
+sogo_container=mailcowdockerized-sogo-mailcow-1
+since=2026-11-08
+db_access=yes
+redis_access=yes
+
+=== inventory
+[HIGH] supply-chain   Tracked mailcow files differ from the git checkout
+[HIGH] supply-chain   postfix-mailcow runs image ghcr.io/mailc0w/postfix:3.10.13-1; the compose files declare ghcr.io/mailcow/postfix:3.10.13-1 
+[HIGH] credential-persistence mailcow.conf sets a static Dovecot master user (opsbackup@mailcow.local)
+[HIGH] api-persistence mailcow.conf defines API_KEY - the key is re-created in the database at every start
+[HIGH] exposure       mailcow.conf publishes REDIS_PORT on every interface (7654)
+
+=== database persistence
+[INFO] db-schema      imapsync.custom_params type (TEXT) matches the shipped schema
+[CRITICAL] db-persistence Sync job 2 (mailbox mcth-seed@lab.example.org) executes code through custom_params
+[CRITICAL] db-persistence Sync job 2 (mailbox mcth-seed@lab.example.org) carried command-running options before the 2026-11 migration dropped them
+[CRITICAL] db-persistence Sync job 2 regextrans2 contains Perl code execution
+[HIGH] db-persistence Sync source 'mcth-seed source' sends OAuth requests to an internal or plain-HTTP endpoint
+[MEDIUM] db-persistence Sync job 1 pulls mail for carol@example.net from external host imap.provider.example.com:993
+[MEDIUM] db-persistence Sync job 2 pulls mail for mcth-seed@lab.example.org from external host imap.evil.example:993
+[CRITICAL] db-persistence Database trigger objects present (1) beyond mailcow's stock set
+[CRITICAL] db-persistence Scheduled database event objects present (1) beyond mailcow's stock set
+[CRITICAL] db-persistence Trigger 'mcth_seed_logs' (INSERT) writes sync jobs or admins, or fires on the UI log - unauthenticated command channel
+[MEDIUM] db-persistence MariaDB event scheduler is ON and runs non-stock events
+[LOW] db-account     MariaDB root accepts connections from any host
+[HIGH] admin-persistence Admin account 'mcthseedadmin' created on 2026-12-08 18:08:44 (after 2026-11-08)
+[HIGH] api-persistence API key MCTHSE...0000 has IP checking disabled (access=rw)
+[MEDIUM] api-persistence API key MCTHSE...0000 created on 2026-12-08 18:08:44
+[HIGH] admin-persistence Domain administrator 'mcthseeddomainadmin' for lab.example.org created on 2026-12-08 18:08:44 (after 2026-11-08)
+[MEDIUM] credential-persistence WebAuthn/FIDO2 key registered for mcthseedadmin on 2026-12-08 18:08:44
+[LOW] db-persistence 1 mailbox user(s) may create their own sync jobs (off by default)
+[HIGH] credential-access Identity provider is reached over plain HTTP or without certificate checks
+[CRITICAL] db-persistence 1 user-defined function(s) loaded into MariaDB from shared libraries
+[HIGH] db-persistence MariaDB writes a query log outside its data directory: /var/run/mysqld/mysqld-query.log
+
+=== mail-flow persistence (aliases, maps, transports, sieve, SOGo profiles)
+[MEDIUM] mailflow-persistence Alias press@example.org forwards outside the organisation: press-desk@agency.example.com
+[HIGH] mailflow-persistence Alias mcth-seed-<svg onload=alert(1)>@lab.example.org forwards outside the organisation: exfil@evil.example
+[HIGH] mailflow-persistence BCC map: every rcpt message for mcth-seed@lab.example.org is copied to archive@evil.example
+[LOW] sieve-persistence Mailbox sieve prefilter 'active' set for alice@example.org
+[HIGH] sieve-persistence Sieve script 'active' (mcth-seed@lab.example.org) redirects mail off-site: exfil@evil.example
+[LOW] sieve-persistence Mailbox sieve postfilter 'active' set for mcth-seed@lab.example.org
+[LOW] account-persistence Mailbox mcth-seed@lab.example.org created on 2026-12-08 18:08:44
+[MEDIUM] account-persistence Password-recovery address of mcth-seed@lab.example.org is outside the organisation: recover@evil.example
+[MEDIUM] mailflow-persistence Pushover notifications active for mcth-seed@lab.example.org - sender and subject of new mail leave the server
+[MEDIUM] defense-evasion Mail from forwarding host 203.0.113.66 bypasses the spam filter
+[HIGH] mailflow-persistence mcth-seed@lab.example.org may send as any address (sender ACL '*')
+[HIGH] defense-evasion Spam filter allow-list for lab.example.org accepts every sender (*@*)
+[CRITICAL] authentication 2 authentication events from indicator address 203.0.113.66
+[INFO] authentication Account of interest sales@example.org authenticated from 1 distinct address(es)
+
+=== process masquerade hunt (host + every container)
+[CRITICAL] process-masquerade dovecot-mailcow: pid 12 runs as 'dovecot/mcth-seed-sleeper' but executes /usr/local/bin/python3.12
+[MEDIUM] host-implant   Executable no package owns: /usr/local/bin/kworkerd
+[CRITICAL] host-implant   Indicator path present: /usr/local/bin/kworkerd
+[CRITICAL] host-implant   Script no package owns in a system bin directory launches detached processes: /usr/sbin/mail-cleanup
+[CRITICAL] defense-evasion Unowned file back-dated in a system path: /usr/sbin/mail-cleanup
+
+=== egress and C2 hunt
+[INFO] c2-egress      Current DNS answers for the indicator domains recorded for perimeter blocking
+
+=== schedulers: ofelia, cron, systemd timers
+[HIGH] scheduler-persistence ofelia job on mailcowdockerized-sogo-mailcow-1 is not present in the compose files
+[CRITICAL] scheduler-persistence ofelia job on mailcowdockerized-sogo-mailcow-1 carries loader tradecraft
+[HIGH] scheduler-persistence ofelia job on mailcowdockerized-sogo-mailcow-1 is not present in the compose files
+[CRITICAL] scheduler-persistence Supplied indicator in cron-targets (1 lines)
+[MEDIUM] scheduler-persistence Suspicious tradecraft pattern in cron-targets (1 lines)
+[MEDIUM] scheduler-persistence Scripts run by cron start background processes or check for running ones - review what they keep alive
+[HIGH] scheduler-persistence A script run by cron executes a file no package owns: /usr/local/bin/kworkerd
+[CRITICAL] scheduler-persistence Cron-reached script launches detached processes inside command substitution
+
+=== filesystem: sieve scripts, volumes, configuration, container layers
+[CRITICAL] staged-tooling Executable (ELF) in the shared socket volume: mcth-seed.bin
+[HIGH] staged-tooling Unexpected file in the shared socket volume: mysqld-query.log
+[HIGH] mailbox-access Folder INBOX of mcth-seed@lab.example.org is shared with 'anyone' (rights lr)
+[HIGH] mailbox-access Folder Finance of mcth-seed@lab.example.org is delegated to exfil@evil.example (rights lrs)
+[CRITICAL] config-persistence Hook launches an interpreter or network code as root: dovecot/mcth-seed.sh
+[CRITICAL] config-persistence Hook file name matches an indicator: dovecot/mcth-seed.sh
+[CRITICAL] config-persistence Supplied indicator in mailcow-hooks (1 lines)
+[MEDIUM] config-persistence Suspicious tradecraft pattern in mailcow-hooks (1 lines)
+[MEDIUM] config-persistence Override file in use: /opt/mailcow-dockerized/data/conf/postfix/extra.cf
+[CRITICAL] credential-access Authentication code was modified to write or send data
+[HIGH] credential-access SOGo custom-theme.js makes network requests or evaluates code
+[CRITICAL] credential-access nginx include logs or mirrors request bodies, cookies or credentials: site.mcth-seed.custom
+[CRITICAL] webshell       PHP-FPM configuration prepends or appends a file to every request
+[HIGH] mailflow-persistence postfix extra.cf copies mail with a BCC directive
+[HIGH] exposure       postfix mynetworks trusts public network(s): 203.0.113.66/32
+[HIGH] mailflow-persistence unbound.conf forwards or overrides DNS answers
+[CRITICAL] config-persistence Supplied indicator in mailcow-config (1 lines)
+[CRITICAL] config-persistence vars.local.inc.php re-enables imapsync options that run commands
+[CRITICAL] webshell       Webshell candidate in the mailcow webroot (not in git): data/web/mcth-seed-shell.php
+
+=== host persistence
+[HIGH] host-persistence authorized_keys modified since 2026-11-08: /root/.ssh/authorized_keys
+[MEDIUM] host-persistence authorized_keys entry carries forced-command or tunnel options: /root/.ssh/authorized_keys
+[MEDIUM] host-persistence Shell startup files modified since 2026-11-08
+
+=== log hunt: Redis, container logs, SOGo, nginx, dovecot, postfix, host
+[INFO] log-source     Redis reachable: 5 keys inventoried
+[CRITICAL] redis-log      Supplied indicator in redis-API_LOG (1 lines)
+[MEDIUM] redis-log      Suspicious tradecraft pattern in redis-API_LOG (1 lines)
+[INFO] redis-log      Allow-listed indicator in redis-API_LOG (1 lines)
+[HIGH] redis-persistence Redis allows enable-protected-configs (yes)
+[CRITICAL] redis-persistence Redis persistence redirected to /tmp/crontab
+[HIGH] redis-persistence Unexpected Redis ACL user(s): mcthseed 
+[HIGH] mailflow-persistence Quarantine notifications are BCC-ed to address(es) outside the organisation: quarantine-copy@evil.example
+[CRITICAL] ui-injection   mailcow UI customisation texts carry active script
+[MEDIUM] defense-evasion Fail2ban allow-list exempts public address(es) from banning: 203.0.113.66/32 
+[HIGH] audit-log      1 sync-job API/UI call(s) in the mailcow audit log - review every caller and IP
+[CRITICAL] audit-log      Base64 payload decoded out of a logged sync-job call
+[INFO] audit-log      6 failed UI login events; top sources recorded
+[HIGH] exposure       mailcow UI/API was called from 3 public address(es)
+[CRITICAL] audit-log      Indicator address 203.0.113.66 appears in the mailcow UI audit log
+[CRITICAL] container-log  Supplied indicator in container-postfix-mailcow (1240 lines)
+[CRITICAL] container-log  Supplied indicator in container-nginx-mailcow (3 lines)
+[MEDIUM] container-log  Suspicious tradecraft pattern in container-nginx-mailcow (1 lines)
+[CRITICAL] container-log  Supplied indicator in container-dovecot-mailcow (2 lines)
+[CRITICAL] exploitation   Path-traversal encodings in nginx-mailcow requests (1)
+[MEDIUM] tooling        Scripted HTTP clients reached the webmail front end
+[HIGH] mailbox-access 1 Dovecot master-user authentication events - SOGo SSO produces these, so verify each against a webmail session
+[INFO] mailbox-access Largest IMAP sessions by bytes out recorded for bulk-read review
+[INFO] mailbox-access Submissions per authenticated sender recorded
+[MEDIUM] account-compromise sales@example.org submitted 1240 messages in the retained logs
+
+=== report
+
+=== done
+
+CRITICAL=34 HIGH=33 MEDIUM=21 LOW=5 INFO=8
+report:   /opt/hunt/mailcow-hunt-mx1-20261208T180859Z/REPORT.md
+html:     /opt/hunt/mailcow-hunt-mx1-20261208T180859Z/REPORT.html
+findings: /opt/hunt/mailcow-hunt-mx1-20261208T180859Z/FINDINGS.tsv
+The package contains mail metadata and configuration. Handle it as evidence.

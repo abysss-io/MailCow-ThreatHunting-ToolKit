@@ -1,0 +1,28 @@
+name: Bug report
+description: The script fails, crashes, or a check does not run where it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do **not** attach the evidence package or REPORT files: they contain mail metadata and account names.
+        Security issues in the kit go through SECURITY.md, not here.
+  - type: input
+    id: version
+    attributes: {label: Kit version, description: "output of ./mailcow-threat-hunt.sh --version"}
+    validations: {required: true}
+  - type: input
+    id: mailcow
+    attributes: {label: mailcow version, description: "e.g. 2026-11b (git describe --tags in the checkout)"}
+    validations: {required: true}
+  - type: input
+    id: host
+    attributes: {label: Host OS, Docker and awk, description: "e.g. Ubuntu 24.04, Docker 29.1, mawk 1.3.4"}
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "Command line, the relevant lines of 00_meta/run.log and 00_meta/errors.log (redact host names if needed)"}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: What you expected}

@@ -1,0 +1,9 @@
+# Indicators for the demo sandbox: the lab indicators plus the ones from the simulated intrusion.
+# Documentation values only (RFC 2606 names, RFC 5737 addresses).
+domain:c2.mcth-seed.example
+domain:update.evil.example
+hookname:mcth-seed.sh
+ip:203.0.113.66
+path:/usr/local/bin/kworkerd
+account:sales@example.org
+allow-ip:192.0.2.5

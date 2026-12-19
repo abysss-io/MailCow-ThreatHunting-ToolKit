@@ -1,0 +1,15 @@
+name: New hunt
+description: Propose a technique or persistence place the kit does not cover yet
+labels: [enhancement]
+body:
+  - type: textarea
+    id: technique
+    attributes: {label: Technique, description: "What an intruder does on a mailcow host, and the ATT&CK technique if known"}
+    validations: {required: true}
+  - type: textarea
+    id: evidence
+    attributes: {label: Where it leaves evidence, description: "Table, file, Redis key, container, log line... and what a stock install looks like there"}
+    validations: {required: true}
+  - type: textarea
+    id: references
+    attributes: {label: References, description: "Public write-ups, advisories or upstream code (no private case material)"}

@@ -1,0 +1,4 @@
+# Indicators for the lab test (tests/lab/seed.sh plants matching artefacts)
+domain:c2.mcth-seed.example
+hookname:mcth-seed.sh
+ip:203.0.113.66
