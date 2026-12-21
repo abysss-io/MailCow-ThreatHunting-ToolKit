@@ -7,7 +7,7 @@
 set -uo pipefail
 umask 077
 
-MCTH_VERSION="1.0.0"
+MCTH_VERSION="1.1.0"
 MCTH_NAME="MailCow Threat Hunting Toolkit"
 MCTH_VENDOR="ABYSSS"
 MCTH_URL="https://abysss.io"

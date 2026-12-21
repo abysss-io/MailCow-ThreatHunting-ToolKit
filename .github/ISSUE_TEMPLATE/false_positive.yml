@@ -7,7 +7,7 @@ body:
       value: Paste only the finding line and what the object really is. Never the evidence package.
   - type: input
     id: version
-    attributes: {label: Kit and mailcow version, description: "e.g. 1.0.0 on mailcow 2026-11b"}
+    attributes: {label: Kit and mailcow version, description: "e.g. 1.1.0 on mailcow 2026-11b"}
     validations: {required: true}
   - type: textarea
     id: finding

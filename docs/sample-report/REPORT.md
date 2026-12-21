@@ -1,6 +1,6 @@
 # mailcow threat hunt report
 
-_MailCow Threat Hunting Toolkit 1.0.0 - open source by [ABYSSS](https://abysss.io)_
+_MailCow Threat Hunting Toolkit 1.1.0 - open source by [ABYSSS](https://abysss.io)_
 
 | | |
 |---|---|
@@ -429,4 +429,4 @@ imapsync rows, schema and command-running options (raw, JSON and legacy custom_p
 4. MEDIUM and LOW entries are leads, not verdicts. Each states what a benign explanation would look like.
 
 ---
-Generated 2026-12-21T16:56:42Z by [MailCow Threat Hunting Toolkit](https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit) 1.0.0, open source by [ABYSSS](https://abysss.io). Read-only: nothing on this host was changed.
+Generated 2026-12-21T16:56:42Z by [MailCow Threat Hunting Toolkit](https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit) 1.1.0, open source by [ABYSSS](https://abysss.io). Read-only: nothing on this host was changed.

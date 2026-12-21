@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-21
 
 ### Added
 
@@ -70,4 +70,5 @@ First public release by [ABYSSS](https://abysss.io).
 - Unit tests, a reproducible lab test against a real mailcow and a one-command demo sandbox, all run in CI.
 - Contributing guide, security policy, code of conduct, issue and pull-request templates.
 
+[1.1.0]: https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/tag/v1.1.0
 [1.0.0]: https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/tag/v1.0.0

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-4cc9f0"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-4cc9f0"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4361ee"></a>
   <img alt="Bash 4.4+" src="https://img.shields.io/badge/bash-4.4%2B-4eaa25?logo=gnubash&amp;logoColor=white">
   <img alt="ShellCheck" src="https://img.shields.io/badge/ShellCheck-passing-2ea44f">
