@@ -98,7 +98,8 @@ indicators you already have (abuse notices, threat intel, addresses from tickets
 **2. Run.** Run `sudo ./mailcow-threat-hunt.sh --since <date> --ioc-file iocs.txt` on the Docker host. The exit
 code gives the verdict: `3` CRITICAL, `2` HIGH, `0` nothing above MEDIUM.
 
-**3. Triage.** Open `REPORT.html` on your workstation.
+**3. Triage.** Open `REPORT.html` on your workstation. Each finding's evidence path opens the file itself in
+the report, so triage needs no access to the evidence tree.
 
 | Order | Look at | Meaning |
 |---|---|---|

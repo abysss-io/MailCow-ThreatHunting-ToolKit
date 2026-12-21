@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Dependabot configuration removed; GitHub Actions versions are updated by hand.
 - Logo: a solid mail letter on the hunting shield, under the lens, so it reads as email at small sizes. It is
   inlined in the report header.
 

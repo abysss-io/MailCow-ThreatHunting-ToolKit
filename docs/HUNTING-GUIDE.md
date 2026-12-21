@@ -80,7 +80,8 @@ Open `REPORT.html` in a browser on your workstation. It loads nothing external. 
 1. **Verdict and coverage.** Read the **Coverage** section first. If the database or Redis could not be read, a
    clean result means much less. Fix access and run again.
 2. **CRITICAL.** Use the **Critical** filter. Each one is either active persistence, credential capture or a
-   live implant, or a strong sign of one. Read the detail line and open the evidence file it points to.
+   live implant, or a strong sign of one. Read the detail line, then click its evidence path: the file opens in
+   the report's **Evidence** section, which links back to every finding that cites it.
 3. **HIGH.** Strong leads that need a person to confirm them: a new admin, an API key without IP checks, a
    forward to an outside domain, an image that differs from the compose file.
 4. **MEDIUM and LOW.** Leads, not verdicts. Read them when the higher ones give you a story to test, and to
