@@ -12,11 +12,10 @@
   </defs>
   <path d="M128 12 L224 48 V120 C224 180 184 224 128 244 C72 224 32 180 32 120 V48 Z"
         fill="url(#shield)" stroke="url(#edge)" stroke-width="8" stroke-linejoin="round"/>
-  <g fill="none" stroke="#e6ebf5" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="64" y="78" width="104" height="72" rx="8"/>
-    <path d="M64 86 L116 124 L168 86"/>
-  </g>
-  <circle cx="160" cy="150" r="34" fill="#0b1020" stroke="#4cc9f0" stroke-width="10"/>
-  <circle cx="160" cy="150" r="9" fill="#ff5c7a"/>
-  <path d="M184 174 L206 196" stroke="#4cc9f0" stroke-width="14" stroke-linecap="round"/>
+  <rect x="56" y="70" width="128" height="88" rx="10" fill="#e6ebf5"/>
+  <path d="M66 152 L108 118 M174 152 L132 118" fill="none" stroke="#a3b0cc" stroke-width="6" stroke-linecap="round"/>
+  <path d="M60 76 L120 122 L180 76" fill="none" stroke="#1a2440" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="164" cy="160" r="32" fill="#0b1020" stroke="#4cc9f0" stroke-width="10"/>
+  <circle cx="164" cy="160" r="9" fill="#ff5c7a"/>
+  <path d="M187 183 L208 204" stroke="#4cc9f0" stroke-width="14" stroke-linecap="round"/>
 </svg>

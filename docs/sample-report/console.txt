@@ -1,6 +1,6 @@
 
 === discovery
-hunt_start_utc=2026-12-08T18:09:01Z
+hunt_start_utc=2026-12-21T16:53:53Z
 host=mx1.demo.example
 os=Ubuntu 24.04.5 LTS
 kernel=7.0.0-44-generic
@@ -10,7 +10,7 @@ mysql_container=mailcowdockerized-mysql-mailcow-1 (client=mariadb db=mailcow)
 redis_container=mailcowdockerized-redis-mailcow-1
 dovecot_container=mailcowdockerized-dovecot-mailcow-1
 sogo_container=mailcowdockerized-sogo-mailcow-1
-since=2026-11-08
+since=2026-11-21
 db_access=yes
 redis_access=yes
 
@@ -34,11 +34,11 @@ redis_access=yes
 [CRITICAL] db-persistence Trigger 'mcth_seed_logs' (INSERT) writes sync jobs or admins, or fires on the UI log - unauthenticated command channel
 [MEDIUM] db-persistence MariaDB event scheduler is ON and runs non-stock events
 [LOW] db-account     MariaDB root accepts connections from any host
-[HIGH] admin-persistence Admin account 'mcthseedadmin' created on 2026-12-08 18:08:44 (after 2026-11-08)
+[HIGH] admin-persistence Admin account 'mcthseedadmin' created on 2026-12-21 16:53:32 (after 2026-11-21)
 [HIGH] api-persistence API key MCTHSE...0000 has IP checking disabled (access=rw)
-[MEDIUM] api-persistence API key MCTHSE...0000 created on 2026-12-08 18:08:44
-[HIGH] admin-persistence Domain administrator 'mcthseeddomainadmin' for lab.example.org created on 2026-12-08 18:08:44 (after 2026-11-08)
-[MEDIUM] credential-persistence WebAuthn/FIDO2 key registered for mcthseedadmin on 2026-12-08 18:08:44
+[MEDIUM] api-persistence API key MCTHSE...0000 created on 2026-12-21 16:53:32
+[HIGH] admin-persistence Domain administrator 'mcthseeddomainadmin' for lab.example.org created on 2026-12-21 16:53:32 (after 2026-11-21)
+[MEDIUM] credential-persistence WebAuthn/FIDO2 key registered for mcthseedadmin on 2026-12-21 16:53:32
 [LOW] db-persistence 1 mailbox user(s) may create their own sync jobs (off by default)
 [HIGH] credential-access Identity provider is reached over plain HTTP or without certificate checks
 [CRITICAL] db-persistence 1 user-defined function(s) loaded into MariaDB from shared libraries
@@ -51,7 +51,7 @@ redis_access=yes
 [LOW] sieve-persistence Mailbox sieve prefilter 'active' set for alice@example.org
 [HIGH] sieve-persistence Sieve script 'active' (mcth-seed@lab.example.org) redirects mail off-site: exfil@evil.example
 [LOW] sieve-persistence Mailbox sieve postfilter 'active' set for mcth-seed@lab.example.org
-[LOW] account-persistence Mailbox mcth-seed@lab.example.org created on 2026-12-08 18:08:44
+[LOW] account-persistence Mailbox mcth-seed@lab.example.org created on 2026-12-21 16:53:32
 [MEDIUM] account-persistence Password-recovery address of mcth-seed@lab.example.org is outside the organisation: recover@evil.example
 [MEDIUM] mailflow-persistence Pushover notifications active for mcth-seed@lab.example.org - sender and subject of new mail leave the server
 [MEDIUM] defense-evasion Mail from forwarding host 203.0.113.66 bypasses the spam filter
@@ -61,7 +61,7 @@ redis_access=yes
 [INFO] authentication Account of interest sales@example.org authenticated from 1 distinct address(es)
 
 === process masquerade hunt (host + every container)
-[CRITICAL] process-masquerade dovecot-mailcow: pid 12 runs as 'dovecot/mcth-seed-sleeper' but executes /usr/local/bin/python3.12
+[CRITICAL] process-masquerade dovecot-mailcow: pid 11 runs as 'dovecot/mcth-seed-sleeper' but executes /usr/local/bin/python3.12
 [MEDIUM] host-implant   Executable no package owns: /usr/local/bin/kworkerd
 [CRITICAL] host-implant   Indicator path present: /usr/local/bin/kworkerd
 [CRITICAL] host-implant   Script no package owns in a system bin directory launches detached processes: /usr/sbin/mail-cleanup
@@ -102,15 +102,15 @@ redis_access=yes
 [CRITICAL] webshell       Webshell candidate in the mailcow webroot (not in git): data/web/mcth-seed-shell.php
 
 === host persistence
-[HIGH] host-persistence authorized_keys modified since 2026-11-08: /root/.ssh/authorized_keys
+[HIGH] host-persistence authorized_keys modified since 2026-11-21: /root/.ssh/authorized_keys
 [MEDIUM] host-persistence authorized_keys entry carries forced-command or tunnel options: /root/.ssh/authorized_keys
-[MEDIUM] host-persistence Shell startup files modified since 2026-11-08
 
 === log hunt: Redis, container logs, SOGo, nginx, dovecot, postfix, host
 [INFO] log-source     Redis reachable: 5 keys inventoried
 [CRITICAL] redis-log      Supplied indicator in redis-API_LOG (1 lines)
 [MEDIUM] redis-log      Suspicious tradecraft pattern in redis-API_LOG (1 lines)
 [INFO] redis-log      Allow-listed indicator in redis-API_LOG (1 lines)
+[CRITICAL] redis-log      Supplied indicator in redis-hashes (1 lines)
 [HIGH] redis-persistence Redis allows enable-protected-configs (yes)
 [CRITICAL] redis-persistence Redis persistence redirected to /tmp/crontab
 [HIGH] redis-persistence Unexpected Redis ACL user(s): mcthseed 
@@ -137,8 +137,8 @@ redis_access=yes
 
 === done
 
-CRITICAL=34 HIGH=33 MEDIUM=21 LOW=5 INFO=8
-report:   /opt/hunt/mailcow-hunt-mx1-20261208T180859Z/REPORT.md
-html:     /opt/hunt/mailcow-hunt-mx1-20261208T180859Z/REPORT.html
-findings: /opt/hunt/mailcow-hunt-mx1-20261208T180859Z/FINDINGS.tsv
+CRITICAL=35 HIGH=33 MEDIUM=20 LOW=5 INFO=8
+report:   /opt/hunt/mailcow-hunt-mx1-20261221T165350Z/REPORT.md
+html:     /opt/hunt/mailcow-hunt-mx1-20261221T165350Z/REPORT.html
+findings: /opt/hunt/mailcow-hunt-mx1-20261221T165350Z/FINDINGS.tsv
 The package contains mail metadata and configuration. Handle it as evidence.

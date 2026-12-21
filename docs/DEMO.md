@@ -86,11 +86,16 @@ and every domain and address is reserved for documentation (`*.example`, `192.0.
 
 ## The result
 
-A run ends with verdict **COMPROMISE INDICATED** and about 34 CRITICAL, 33 HIGH, 21 MEDIUM, 5 LOW and 8 INFO
-findings (exit code 3), followed by `67 passed, 0 failed` from `assert.sh demo`. The **Critical** filter of the
+A run ends with verdict **COMPROMISE INDICATED** and about 35 CRITICAL, 33 HIGH, 20 MEDIUM, 5 LOW and 8 INFO
+findings (exit code 3), followed by `68 passed, 0 failed` from `assert.sh demo`. The **Critical** filter of the
 HTML report gives the triage list:
 
 <p align="center"><img src="images/report-critical-filter.png" alt="Report filtered to critical findings" width="900"></p>
+
+Each finding's evidence path opens the file itself in the report's Evidence section, so the triage needs no
+access to the evidence package:
+
+<p align="center"><img src="images/report-evidence.png" alt="Evidence section with a hook file opened from its finding" width="900"></p>
 
 The baseline produces the leads a real server produces too, such as the press-agency forward, the migration
 sync job from an external host and per-mailbox sieve filters. Those are MEDIUM or LOW, and their detail line

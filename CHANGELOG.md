@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `REPORT.html` embeds the evidence file behind every finding in a new Evidence section: each finding links to
+  its file, each file links back to the findings that cite it, and an Expand all toggle opens every file. Text is
+  escaped, binary files show their size and SHA-256, gzip-rotated logs are decompressed, and paths that leave
+  the evidence package are never read. Files are capped at 256 KiB and the report at 32 MiB.
+- `00_meta/errors.log` is embedded and linked from the Coverage section when the run recorded tool errors.
+- The postfix `mynetworks` finding keeps its lines in `30_persistence/postfix_mynetworks.txt` instead of
+  pointing at the host's `extra.cf`.
+
+### Changed
+
+- Logo: a solid mail letter on the hunting shield, under the lens, so it reads as email at small sizes. It is
+  inlined in the report header.
+
 ## [1.0.0] - 2026-12-19
 
 First public release by [ABYSSS](https://abysss.io).

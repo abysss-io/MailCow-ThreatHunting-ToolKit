@@ -222,7 +222,9 @@ Every value is validated before it reaches SQL, a regular expression or `find`.
 ```
 /var/tmp/mailcow-hunt/mailcow-hunt-<host>-<UTC timestamp>/
   REPORT.md          verdict, severity counts, findings table, detail, coverage, triage order
-  REPORT.html        the same, self-contained: inline CSS, no external requests, filter and search
+  REPORT.html        the same, self-contained: inline CSS, no external requests, filter and search, and the
+                     evidence file behind every finding embedded (256 KiB per file, 32 MiB per report),
+                     so it carries mail metadata and must be handled as evidence like the package
   FINDINGS.tsv       severity, confidence, category, ATT&CK, title, evidence path, detail
   MANIFEST.sha256    hash of every collected file
   00_meta/           run context, indicators, run log, tool errors

@@ -1857,9 +1857,10 @@ if [ -s "$PEXTRA" ]; then
   grep -anE '^\s*(always_bcc|sender_bcc_maps|recipient_bcc_maps)\s*=' "$PEXTRA" > "$PERS/postfix_bcc.txt"
   [ -s "$PERS/postfix_bcc.txt" ] && finding HIGH medium mailflow-persistence T1114.003 "postfix extra.cf copies mail with a BCC directive" "$PERS/postfix_bcc.txt" \
     "$(head -2 "$PERS/postfix_bcc.txt" | tr '\n' ';' | cut -c1-250) - invisible in the mailcow UI"
-  mn=$(grep -aE '^\s*mynetworks\s*=' "$PEXTRA" | tail -1 | cut -d= -f2-)
+  grep -anE '^\s*mynetworks\s*=' "$PEXTRA" > "$PERS/postfix_mynetworks.txt"
+  mn=$(tail -1 "$PERS/postfix_mynetworks.txt" | cut -d: -f2- | cut -d= -f2-)
   mn_pub=""; for n in $(printf '%s' "$mn" | tr ',' ' '); do case "$n" in \$*|'') ;; *) is_public_addr "$n" && mn_pub="$mn_pub $n";; esac; done
-  [ -n "$mn_pub" ] && finding HIGH medium exposure T1090 "postfix mynetworks trusts public network(s):$mn_pub" "$PEXTRA" \
+  [ -n "$mn_pub" ] && finding HIGH medium exposure T1090 "postfix mynetworks trusts public network(s):$mn_pub" "$PERS/postfix_mynetworks.txt" \
     "hosts in mynetworks relay without authentication - an open relay for those sources"
 fi
 
@@ -2330,6 +2331,100 @@ md_cell(){ sed -e 's/|/\\|/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 } > "$OUT/REPORT.md"
 
 h(){ printf '%s' "$1" | html_esc; }
+# Kit mark: a mail letter on the hunting shield, under the lens
+mcth_logo(){ cat <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" class="logo" viewBox="0 0 256 256" role="img" aria-labelledby="mcth-t">
+  <title id="mcth-t">MailCow Threat Hunting Toolkit</title>
+  <defs>
+    <linearGradient id="mcth-shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2440"/>
+      <stop offset="1" stop-color="#0b1020"/>
+    </linearGradient>
+    <linearGradient id="mcth-edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4cc9f0"/>
+      <stop offset="1" stop-color="#4361ee"/>
+    </linearGradient>
+  </defs>
+  <path d="M128 12 L224 48 V120 C224 180 184 224 128 244 C72 224 32 180 32 120 V48 Z"
+        fill="url(#mcth-shield)" stroke="url(#mcth-edge)" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="56" y="70" width="128" height="88" rx="10" fill="#e6ebf5"/>
+  <path d="M66 152 L108 118 M174 152 L132 118" fill="none" stroke="#a3b0cc" stroke-width="6" stroke-linecap="round"/>
+  <path d="M60 76 L120 122 L180 76" fill="none" stroke="#1a2440" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="164" cy="160" r="32" fill="#0b1020" stroke="#4cc9f0" stroke-width="10"/>
+  <circle cx="164" cy="160" r="9" fill="#ff5c7a"/>
+  <path d="M187 183 L208 204" stroke="#4cc9f0" stroke-width="14" stroke-linecap="round"/>
+</svg>
+SVG
+}
+# Evidence is embedded so the report reads without the package; the caps keep the page openable on a big host
+EV_FILE_MAX=262144
+EV_TOTAL_MAX=33554432
+EV_DIR_MAX=500
+EV_LEFT=$EV_TOTAL_MAX
+OUT_REAL=$(readlink -f "$OUT")
+# path<TAB>finding numbers, one line per evidence path in report order; errors.log joins when it has content
+ev_index(){
+  { sort_findings | awk -F'\t' '{ print $6 "\t" NR }'; [ -s "$ERR" ] && printf '%s\t\n' "${ERR#"$OUT"/}"; } \
+    | awk -F'\t' '$1!="" && $1!="-" { if (!($1 in r)) { o[++n]=$1; r[$1]="" } if ($2!="") r[$1]=r[$1] (r[$1]==""?"":" ") $2 }
+      END { for (i=1;i<=n;i++) print o[i] "\t" r[o[i]] }'
+}
+# 0 when the evidence path resolves to something inside the package (no absolute paths, .. or symlink escapes)
+ev_inside(){
+  local real
+  case "$1" in /*|*..*) return 1;; esac
+  real=$(readlink -f "$OUT/$1" 2>/dev/null) || return 1
+  case "$real" in "$OUT_REAL"/*) return 0;; *) return 1;; esac
+}
+ev_note(){ printf '<p class="evn">%s</p>\n' "$(h "$1")"; }
+# text on stdin -> escaped <pre>, at most EV_FILE_MAX bytes and what is left of the page budget
+ev_pre(){
+  local total="$1" cap=$EV_FILE_MAX
+  [ "$EV_LEFT" -lt "$cap" ] && cap=$EV_LEFT
+  printf '<pre>'; head -c "$cap" | html_esc; printf '</pre>\n'
+  EV_LEFT=$((EV_LEFT - (total < cap ? total : cap)))
+  [ "$total" -gt "$cap" ] && ev_note "Truncated: first $cap of $total bytes shown. The full file is in the evidence package."
+  return 0
+}
+ev_file(){
+  local f="$1" size
+  size=$(stat -c %s "$f" 2>/dev/null || echo 0)
+  if [ "$size" -eq 0 ]; then ev_note "Empty file."
+  elif ! grep -Iq '' "$f" 2>/dev/null; then ev_note "Binary file, $size bytes, sha256 $(sha256sum "$f" | cut -d' ' -f1). Not shown."
+  elif [ "$EV_LEFT" -le 0 ]; then ev_note "Not embedded: the report size budget is spent. Open it in the evidence package."
+  else ev_pre "$size" < "$f"; fi
+}
+ev_body(){
+  local p="$1" f="$OUT/$1"
+  if ! ev_inside "$p"; then ev_note "Outside the evidence package (a host path) or missing: not embedded."
+  elif [ -d "$f" ]; then ev_pre 0 < <(find "$f" -maxdepth 3 -printf '%y %10s  %P\n' 2>/dev/null | sort -k3 | head -n "$EV_DIR_MAX")
+  elif [ -f "$f" ]; then ev_file "$f"
+  elif [ -f "$f.gz" ] && ev_inside "$p.gz"; then
+    ev_note "Compressed in the package as $p.gz; decompressed below."
+    if [ "$EV_LEFT" -gt 0 ]; then ev_pre "$(zcat "$f.gz" 2>/dev/null | wc -c)" < <(zcat "$f.gz" 2>/dev/null)
+    else ev_note "Not embedded: the report size budget is spent. Open it in the evidence package."; fi
+  else ev_note "Not present in the evidence package."
+  fi
+  return 0
+}
+ev_link_errors(){ local n; n=$(ev_index | awk -F'\t' -v p="${ERR#"$OUT"/}" '$1==p { print NR; exit }'); [ -n "$n" ] && sed "s|00_meta/errors.log|<a href=\"#ev-$n\">&</a>|" || cat; }
+ev_size(){
+  local f="$OUT/$1"
+  ev_inside "$1" || return 0
+  if [ -f "$f" ]; then printf '%s bytes' "$(stat -c %s "$f")"
+  elif [ -d "$f" ]; then printf 'directory'
+  elif [ -f "$f.gz" ]; then printf '%s bytes gzip' "$(stat -c %s "$f.gz")"; fi
+}
+ev_refs(){ local n out=""; for n in $1; do out+="<a href=\"#f-$n\">#$n</a> "; done; printf '%s' "${out% }"; }
+ev_section(){
+  local i=0 p refs
+  while IFS=$'\t' read -r p refs; do
+    i=$((i+1))
+    printf '<details class="ev" id="ev-%d"><summary><code>%s</code>' "$i" "$(h "$p")"
+    printf ' <span class="evr">%s</span>' "$(ev_size "$p")"
+    [ -n "$refs" ] && printf ' <span class="evr">finding %s</span>' "$(ev_refs "$refs")"
+    printf '</summary>\n'; ev_body "$p"; printf '</details>\n'
+  done < <(ev_index)
+}
 {
   cat <<HTML
 <!DOCTYPE html>
@@ -2349,11 +2444,13 @@ h(){ printf '%s' "$1" | html_esc; }
   --fs-s:13px; --fs-m:15px; --fs-l:20px; --fs-xl:28px;
 }
 @media (prefers-color-scheme: light){:root{--bg:#f6f8fc;--surface:#fff;--surface-2:#eef2f9;--border:#d5dceb;--text:#121a2e;--muted:#4a5878;--accent:#0369a1;--crit:#b4123a;--high:#b45309;--med:#8a6a00;--low:#0369a1;--info:#4a5878;--on-badge:#fff}}
-@media print{:root{--bg:#fff;--surface:#fff;--surface-2:#f2f2f2;--border:#ccc;--text:#000;--muted:#333}.controls{display:none}}
+@media print{:root{--bg:#fff;--surface:#fff;--surface-2:#f2f2f2;--border:#ccc;--text:#000;--muted:#333}.controls{display:none}.ev pre{max-height:none}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:var(--fs-m)/1.5 var(--font)}
 header,main,footer{max-width:1440px;margin:0 auto;padding:var(--s4)}
 header{display:flex;flex-direction:column;gap:var(--s2);border-bottom:1px solid var(--border)}
+.title{display:flex;align-items:center;gap:var(--s3)}
+.logo{flex:none;width:44px;height:44px}
 .brand{color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:var(--fs-s)}
 .brand a{color:inherit;text-decoration:none}
 h1{font-size:var(--fs-xl);margin:0}
@@ -2391,6 +2488,18 @@ code{font-family:var(--mono);font-size:12px;word-break:break-all}
 .b{display:inline-block;min-width:72px;text-align:center;padding:2px var(--s2);border-radius:4px;font-weight:700;font-size:12px;color:var(--on-badge)}
 .CRITICAL{background:var(--crit)} .HIGH{background:var(--high)} .MEDIUM{background:var(--med)} .LOW{background:var(--low)} .INFO{background:var(--info)}
 ul.c{padding-left:var(--s5)}
+a.evl{text-decoration:none}
+a.evl:hover code,a.evl:focus-visible code{text-decoration:underline}
+.ev{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin:0 0 var(--s2)}
+.ev summary{cursor:pointer;padding:var(--s2) var(--s3);display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);align-items:baseline;min-height:40px}
+.ev summary:hover{background:var(--surface-2)}
+.ev summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ev[open] summary{border-bottom:1px solid var(--border)}
+.ev:target{border-color:var(--accent)}
+.evr{color:var(--muted);font-size:var(--fs-s)}
+.ev pre{margin:0;padding:var(--s3);max-height:480px;overflow:auto;font:12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-all}
+.evn{margin:0;padding:var(--s2) var(--s3);color:var(--muted);font-size:var(--fs-s)}
+tr.f:target td{background:var(--surface-2)}
 footer{color:var(--muted);font-size:var(--fs-s);border-top:1px solid var(--border);margin-top:var(--s7)}
 @media (min-width:768px){.meta{grid-template-columns:1fr 1fr}.cards{grid-template-columns:repeat(5,1fr)}header,main,footer{padding:var(--s5) var(--s6)}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
@@ -2398,8 +2507,13 @@ footer{color:var(--muted);font-size:var(--fs-s);border-top:1px solid var(--borde
 </head>
 <body>
 <header>
+<div class="title">
+$(mcth_logo)
+<div>
 <div class="brand"><a href="$(h "$MCTH_URL")">$(h "$MCTH_VENDOR")</a> &middot; $(h "$MCTH_NAME") $(h "$MCTH_VERSION")</div>
 <h1>mailcow threat hunt report</h1>
+</div>
+</div>
 <dl class="meta">
 <div><dt>Host</dt><dd>$(h "$R_HOST")</dd></div>
 <div><dt>OS</dt><dd>$(h "$R_OS")</dd></div>
@@ -2437,11 +2551,13 @@ footer{color:var(--muted);font-size:var(--fs-s);border-top:1px solid var(--borde
 <thead><tr><th>#</th><th>Severity</th><th>Confidence</th><th>Category</th><th>ATT&amp;CK</th><th>Finding and detail</th><th>Evidence</th></tr></thead>
 <tbody>
 HTML
-  sort_findings | html_esc | awk -F'\t' '{
+  sort_findings | html_esc | awk -F'\t' 'FILENAME==ARGV[1] { ix[$0]=FNR; next }
+  {
     mitre=$4; link=mitre
     if (mitre ~ /^T[0-9][0-9][0-9][0-9](\.[0-9][0-9][0-9])?$/) { p=mitre; sub(/\./,"/",p); link="<a href=\"https://attack.mitre.org/techniques/" p "/\">" mitre "</a>" }
-    printf "<tr class=\"f\" data-sev=\"%s\"><td>%d</td><td class=\"nw\"><span class=\"b %s\">%s</span></td><td>%s</td><td class=\"nw\">%s</td><td class=\"nw\">%s</td><td><strong>%s</strong>%s</td><td><code>%s</code></td></tr>\n", \
-      $1, NR, $1, $1, $2, $3, link, $5, ($7!="" ? "<div class=\"d\">" $7 "</div>" : ""), $6 }'
+    ev=($6 in ix) ? "<a class=\"evl\" href=\"#ev-" ix[$6] "\"><code>" $6 "</code></a>" : "<code>" $6 "</code>"
+    printf "<tr class=\"f\" id=\"f-%d\" data-sev=\"%s\"><td>%d</td><td class=\"nw\"><span class=\"b %s\">%s</span></td><td>%s</td><td class=\"nw\">%s</td><td class=\"nw\">%s</td><td><strong>%s</strong>%s</td><td>%s</td></tr>\n", \
+      FNR, $1, FNR, $1, $1, $2, $3, link, $5, ($7!="" ? "<div class=\"d\">" $7 "</div>" : ""), ev }' <(ev_index | cut -f1 | html_esc) -
   cat <<HTML
 </tbody>
 </table>
@@ -2449,24 +2565,36 @@ HTML
 <h2 id="coverage">Coverage</h2>
 <p>$(h "$COVERAGE")</p>
 <ul class="c">
-$(coverage_gaps | html_esc | sed 's|.*|<li>&</li>|')
+$(coverage_gaps | html_esc | sed 's|.*|<li>&</li>|' | ev_link_errors)
 </ul>
 <h2 id="triage">Triage order</h2>
 <ol>
 $(for t in "${TRIAGE[@]}"; do printf '<li>%s</li>\n' "$(h "$t")"; done)
 </ol>
+<h2 id="evidence">Evidence</h2>
+<p>The evidence file behind every finding, embedded so the report reads on its own. Files over $((EV_FILE_MAX / 1024)) KiB are truncated; the evidence package holds them in full.</p>
+<div class="controls"><button type="button" id="evall" aria-pressed="false">Expand all</button></div>
+$(ev_section)
 </main>
 <footer>
 Generated $(h "$R_GEN") by <a href="$(h "$MCTH_REPO")">$(h "$MCTH_NAME")</a> $(h "$MCTH_VERSION"), open source by <a href="$(h "$MCTH_URL")">$(h "$MCTH_VENDOR")</a>.
-Read-only: nothing on this host was changed. The evidence package contains mail metadata and configuration; handle it as evidence.
+Read-only: nothing on this host was changed. This report embeds evidence (mail metadata, addresses, logins and configuration), as does the package; handle both as evidence.
 </footer>
 <script>
 (function(){
-  var rows=[].slice.call(document.querySelectorAll('tr.f')), btns=[].slice.call(document.querySelectorAll('.controls button')), q=document.getElementById('q'), sev='ALL';
+  var rows=[].slice.call(document.querySelectorAll('tr.f')), btns=[].slice.call(document.querySelectorAll('.controls button[data-sev]')), q=document.getElementById('q'), sev='ALL';
   function apply(){ var t=q.value.toLowerCase(); rows.forEach(function(r){ r.hidden=!((sev==='ALL'||r.dataset.sev===sev)&&(!t||r.textContent.toLowerCase().indexOf(t)>-1)); }); }
   btns.forEach(function(b){ var n=rows.filter(function(r){return b.dataset.sev==='ALL'||r.dataset.sev===b.dataset.sev}).length; if(!n) b.disabled=true;
     b.addEventListener('click',function(){ sev=b.dataset.sev; btns.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))}); apply(); }); });
   q.addEventListener('input',apply);
+  function reveal(){ var el=location.hash&&document.getElementById(location.hash.slice(1)); if(!el) return;
+    if(el.tagName==='DETAILS') el.open=true;
+    if(el.hidden){ sev='ALL'; q.value=''; btns.forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.sev==='ALL'))}); apply(); }
+    el.scrollIntoView(); }
+  window.addEventListener('hashchange',reveal); reveal();
+  var all=document.getElementById('evall'), evs=[].slice.call(document.querySelectorAll('details.ev'));
+  if(!evs.length) all.disabled=true;
+  all.addEventListener('click',function(){ var o=all.getAttribute('aria-pressed')!=='true'; evs.forEach(function(d){d.open=o}); all.setAttribute('aria-pressed',String(o)); all.textContent=o?'Collapse all':'Expand all'; });
 })();
 </script>
 </body>

@@ -45,7 +45,12 @@ for r in REPORT.md REPORT.html FINDINGS.tsv MANIFEST.sha256; do
   [ -s "$RUN_DIR/$r" ] && ok "$r written" || ko "$r written"
 done
 grep -q 'abysss.io' "$RUN_DIR/REPORT.html" && grep -q 'abysss.io' "$RUN_DIR/REPORT.md" && ok "reports carry ABYSSS attribution" || ko "reports carry ABYSSS attribution"
-grep -qiE '<(img|script|link|iframe)[^>]+(src|href)=|url\(|@import' "$RUN_DIR/REPORT.html" && ko "HTML loads nothing external" || ok "HTML loads nothing external"
+# Embedded evidence is escaped text inside <pre>; url(#id) is a same-document reference (the logo gradients)
+grep -qiE '<(img|script|link|iframe)[^>]+(src|href)=|url\([^#]|@import' \
+  < <(tr '\n' ' ' < "$RUN_DIR/REPORT.html" | sed 's|<pre>[^<]*</pre>||g') && ko "HTML loads nothing external" || ok "HTML loads nothing external"
+ev_links=$(grep -oE 'href="#ev-[0-9]+"' "$RUN_DIR/REPORT.html" | grep -oE '[0-9]+' | sort -u)
+ev_missing=$(for n in $ev_links; do grep -q "id=\"ev-$n\"" "$RUN_DIR/REPORT.html" || echo "$n"; done)
+[ -n "$ev_links" ] && [ -z "$ev_missing" ] && ok "HTML embeds the evidence behind every finding" || ko "HTML embeds the evidence behind every finding"
 ( cd "$RUN_DIR" && sha256sum -c --quiet MANIFEST.sha256 ) && ok "manifest verifies" || ko "manifest verifies"
 
 if [ "$MODE" = clean ]; then
