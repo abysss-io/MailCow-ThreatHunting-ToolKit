@@ -1,6 +1,6 @@
 
 === discovery
-hunt_start_utc=2026-12-21T16:53:53Z
+hunt_start_utc=2026-12-27T19:32:24Z
 host=mx1.demo.example
 os=Ubuntu 24.04.5 LTS
 kernel=7.0.0-44-generic
@@ -10,12 +10,13 @@ mysql_container=mailcowdockerized-mysql-mailcow-1 (client=mariadb db=mailcow)
 redis_container=mailcowdockerized-redis-mailcow-1
 dovecot_container=mailcowdockerized-dovecot-mailcow-1
 sogo_container=mailcowdockerized-sogo-mailcow-1
-since=2026-11-21
+since=2026-11-27
 db_access=yes
 redis_access=yes
 
 === inventory
 [HIGH] supply-chain   Tracked mailcow files differ from the git checkout
+[MEDIUM] exposure       mailcow 2026-11b is affected by 5 published advisories (0 critical, 2 high)
 [HIGH] supply-chain   postfix-mailcow runs image ghcr.io/mailc0w/postfix:3.10.13-1; the compose files declare ghcr.io/mailcow/postfix:3.10.13-1 
 [HIGH] credential-persistence mailcow.conf sets a static Dovecot master user (opsbackup@mailcow.local)
 [HIGH] api-persistence mailcow.conf defines API_KEY - the key is re-created in the database at every start
@@ -29,16 +30,18 @@ redis_access=yes
 [HIGH] db-persistence Sync source 'mcth-seed source' sends OAuth requests to an internal or plain-HTTP endpoint
 [MEDIUM] db-persistence Sync job 1 pulls mail for carol@example.net from external host imap.provider.example.com:993
 [MEDIUM] db-persistence Sync job 2 pulls mail for mcth-seed@lab.example.org from external host imap.evil.example:993
+[CRITICAL] db-persistence Domain-wide footer of lab.example.org carries template code that can run commands (html)
+[LOW] db-persistence Domain-wide footer of lab.example.org uses template logic beyond mailcow's placeholders (plain)
 [CRITICAL] db-persistence Database trigger objects present (1) beyond mailcow's stock set
 [CRITICAL] db-persistence Scheduled database event objects present (1) beyond mailcow's stock set
 [CRITICAL] db-persistence Trigger 'mcth_seed_logs' (INSERT) writes sync jobs or admins, or fires on the UI log - unauthenticated command channel
 [MEDIUM] db-persistence MariaDB event scheduler is ON and runs non-stock events
 [LOW] db-account     MariaDB root accepts connections from any host
-[HIGH] admin-persistence Admin account 'mcthseedadmin' created on 2026-12-21 16:53:32 (after 2026-11-21)
+[HIGH] admin-persistence Admin account 'mcthseedadmin' created on 2026-12-27 19:31:36 (after 2026-11-27)
 [HIGH] api-persistence API key MCTHSE...0000 has IP checking disabled (access=rw)
-[MEDIUM] api-persistence API key MCTHSE...0000 created on 2026-12-21 16:53:32
-[HIGH] admin-persistence Domain administrator 'mcthseeddomainadmin' for lab.example.org created on 2026-12-21 16:53:32 (after 2026-11-21)
-[MEDIUM] credential-persistence WebAuthn/FIDO2 key registered for mcthseedadmin on 2026-12-21 16:53:32
+[MEDIUM] api-persistence API key MCTHSE...0000 created on 2026-12-27 19:31:36
+[HIGH] admin-persistence Domain administrator 'mcthseeddomainadmin' for lab.example.org created on 2026-12-27 19:31:36 (after 2026-11-27)
+[MEDIUM] credential-persistence WebAuthn/FIDO2 key registered for mcthseedadmin on 2026-12-27 19:31:36
 [LOW] db-persistence 1 mailbox user(s) may create their own sync jobs (off by default)
 [HIGH] credential-access Identity provider is reached over plain HTTP or without certificate checks
 [CRITICAL] db-persistence 1 user-defined function(s) loaded into MariaDB from shared libraries
@@ -51,7 +54,7 @@ redis_access=yes
 [LOW] sieve-persistence Mailbox sieve prefilter 'active' set for alice@example.org
 [HIGH] sieve-persistence Sieve script 'active' (mcth-seed@lab.example.org) redirects mail off-site: exfil@evil.example
 [LOW] sieve-persistence Mailbox sieve postfilter 'active' set for mcth-seed@lab.example.org
-[LOW] account-persistence Mailbox mcth-seed@lab.example.org created on 2026-12-21 16:53:32
+[LOW] account-persistence Mailbox mcth-seed@lab.example.org created on 2026-12-27 19:31:36
 [MEDIUM] account-persistence Password-recovery address of mcth-seed@lab.example.org is outside the organisation: recover@evil.example
 [MEDIUM] mailflow-persistence Pushover notifications active for mcth-seed@lab.example.org - sender and subject of new mail leave the server
 [MEDIUM] defense-evasion Mail from forwarding host 203.0.113.66 bypasses the spam filter
@@ -102,7 +105,7 @@ redis_access=yes
 [CRITICAL] webshell       Webshell candidate in the mailcow webroot (not in git): data/web/mcth-seed-shell.php
 
 === host persistence
-[HIGH] host-persistence authorized_keys modified since 2026-11-21: /root/.ssh/authorized_keys
+[HIGH] host-persistence authorized_keys modified since 2026-11-27: /root/.ssh/authorized_keys
 [MEDIUM] host-persistence authorized_keys entry carries forced-command or tunnel options: /root/.ssh/authorized_keys
 
 === log hunt: Redis, container logs, SOGo, nginx, dovecot, postfix, host
@@ -137,8 +140,8 @@ redis_access=yes
 
 === done
 
-CRITICAL=35 HIGH=33 MEDIUM=20 LOW=5 INFO=8
-report:   /opt/hunt/mailcow-hunt-mx1-20261221T165350Z/REPORT.md
-html:     /opt/hunt/mailcow-hunt-mx1-20261221T165350Z/REPORT.html
-findings: /opt/hunt/mailcow-hunt-mx1-20261221T165350Z/FINDINGS.tsv
+CRITICAL=36 HIGH=33 MEDIUM=21 LOW=6 INFO=8
+report:   /opt/hunt/mailcow-hunt-mx1-20261227T193214Z/REPORT.md
+html:     /opt/hunt/mailcow-hunt-mx1-20261227T193214Z/REPORT.html
+findings: /opt/hunt/mailcow-hunt-mx1-20261227T193214Z/FINDINGS.tsv
 The package contains mail metadata and configuration. Handle it as evidence.

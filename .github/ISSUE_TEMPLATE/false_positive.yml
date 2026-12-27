@@ -4,10 +4,12 @@ labels: [false-positive]
 body:
   - type: markdown
     attributes:
-      value: Paste only the finding line and what the object really is. Never the evidence package.
+      value: |
+        **This issue is public.** Replace host names, domains, mail addresses, IP addresses and keys with examples
+        before you post. Paste only the finding line and what the object really is, never the evidence package.
   - type: input
     id: version
-    attributes: {label: Kit and mailcow version, description: "e.g. 1.1.0 on mailcow 2026-11b"}
+    attributes: {label: Kit and mailcow version, description: "e.g. 1.2.0 on mailcow 2026-11b"}
     validations: {required: true}
   - type: textarea
     id: finding

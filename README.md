@@ -2,6 +2,10 @@
   <img src="docs/images/logo.svg" width="112" alt="MailCow Threat Hunting Toolkit logo">
 </p>
 
+<p align="center">
+  <img src="docs/images/demo.gif" width="820" alt="Terminal recording of the demo hunt, sped up: findings scroll by with their severity, ending in 36 critical findings and the report paths">
+</p>
+
 <h1 align="center">MailCow Threat Hunting Toolkit</h1>
 
 <p align="center">
@@ -11,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-4cc9f0"></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.2.0" src="https://img.shields.io/badge/version-1.2.0-4cc9f0"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4361ee"></a>
   <img alt="Bash 4.4+" src="https://img.shields.io/badge/bash-4.4%2B-4eaa25?logo=gnubash&amp;logoColor=white">
   <img alt="ShellCheck" src="https://img.shields.io/badge/ShellCheck-passing-2ea44f">
@@ -63,7 +67,9 @@ pointer to the evidence, and a note on what a benign explanation would look like
 ## Quick start
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/abysss-io/MailCow-ThreatHunting-ToolKit/main/mailcow-threat-hunt.sh
+curl -fsSLO https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/latest/download/mailcow-threat-hunt.sh
+curl -fsSLO https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/latest/download/mailcow-threat-hunt.sh.sha256
+sha256sum -c mailcow-threat-hunt.sh.sha256   # must say: mailcow-threat-hunt.sh: OK
 less mailcow-threat-hunt.sh            # read what you run as root
 chmod +x mailcow-threat-hunt.sh
 sudo ./mailcow-threat-hunt.sh
@@ -141,6 +147,8 @@ planted and what each stage should raise. A committed run is in [`docs/sample-re
 | Area | Checks |
 |---|---|
 | **Sync jobs (imapsync)** | Command-running options in `custom_params` (raw string before 2026-11, JSON list after), options the 2026-11 migration dropped into `custom_params_legacy`, Perl in `regextrans2`, an altered `custom_params` column type, external source hosts, sync sources with internal or plain-HTTP OAuth endpoints (SSRF), active dry-run jobs on short intervals, create-run-delete churn, mailbox users granted their own sync jobs |
+| **Domain-wide footers** | Template code that can run commands, stored by a domain admin (CVE-2026-125757, critical, fixed in mailcow 2026-11). The row outlives the update, so it is evidence on a patched server too. Placeholders such as `{= from_name =}` are never flagged; conditional text is LOW |
+| **Installed release** | The mailcow version against the project's published [security advisories](https://github.com/mailcow/mailcow-dockerized/security/advisories): how many affect it, which are critical or high, and the release that fixes them all |
 | **Database** | Triggers, events, routines and views beyond mailcow's stock set; a trigger on the UI `logs` table (unauthenticated command channel); UDFs loaded from shared libraries; query logs written outside the data directory; unexpected MariaDB accounts; admins, domain admins, FIDO2 keys and API keys created in the window; API keys with `skip_ip_check`; app passwords; OAuth clients; identity providers over plain HTTP or without certificate checks; SOGo `{PLAIN}` passwords |
 | **Mail flow and access** | Aliases forwarding outside the organisation, BCC maps, recipient maps, transports (including pipe next hops), relayhosts, TLS policy overrides, sieve redirects and execute/pipe extensions in the database and on disk, global sieve scripts, SOGo profile forwards, sender ACLs that allow sending as anyone, Pushover notifications, password-recovery addresses outside the organisation, folder ACLs shared with `anyone` or outside addresses, quarantine notifications BCC-ed or redirected, postfix `always_bcc` / BCC maps and public `mynetworks` |
 | **Filter evasion** | Spam allow-lists that accept every sender, forwarding hosts that skip filtering, Fail2ban allow-lists exempting public networks, unbound forwarders and local data |
@@ -365,6 +373,22 @@ behaviour, open a [false-positive report](https://github.com/abysss-io/MailCow-T
 
 Releases before the 2026-11 sync-job rework are handled through the legacy schema paths. RPM-based hosts use
 `rpm -qa` / `rpm -V`. Both work, but the test runs cover only 2026-11b on Ubuntu.
+</details>
+
+<details>
+<summary><strong>Does it check for CVE-2026-125757?</strong></summary>
+
+Yes, since 1.2.0. That flaw let a domain administrator run commands in the shared rspamd container through the
+domain-wide footer, and mailcow fixed it in 2026-11. The kit reports whether your release is affected and whether a
+stored footer contains code. No exploitation had been reported publicly as of December 2026. An affected version
+means the server could have been attacked, not that it was.
+</details>
+
+<details>
+<summary><strong>Why does the history start with one large commit?</strong></summary>
+
+The toolkit was developed privately and first published in December 2026. Changes since then are in the
+[changelog](CHANGELOG.md).
 </details>
 
 ## Contributing and security

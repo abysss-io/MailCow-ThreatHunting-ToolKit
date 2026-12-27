@@ -38,8 +38,9 @@ it over and check the hash on the server:
 
 ```bash
 # on your workstation
-curl -fsSLO https://raw.githubusercontent.com/abysss-io/MailCow-ThreatHunting-ToolKit/main/mailcow-threat-hunt.sh
-sha256sum mailcow-threat-hunt.sh            # note the value
+curl -fsSLO https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/latest/download/mailcow-threat-hunt.sh
+curl -fsSLO https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/latest/download/mailcow-threat-hunt.sh.sha256
+sha256sum -c mailcow-threat-hunt.sh.sha256  # must say OK; note the value in the .sha256 file
 scp mailcow-threat-hunt.sh root@mail.example.org:/root/
 
 # on the server
@@ -180,6 +181,7 @@ Use these to focus a hunt when you have a theory. Each names the report sections
 | Hypothesis | Look at |
 |---|---|
 | **An attacker runs code through mailcow sync jobs** | `db-persistence` sync-job findings, `audit-log` sync-job API calls, `config-persistence` for `vars.local.inc.php`, `20_db/imapsync_rows.txt` |
+| **A domain admin ran code through a footer (CVE-2026-125757)** | `db-persistence` footer findings, `20_db/domain_footers.txt`, the installed-release finding in `exposure`, `admin-persistence` for domain admins, API calls to `edit/domain/footer` in the UI audit log |
 | **A mailbox is being silently copied** | `mailflow-persistence` (aliases, BCC maps, `always_bcc`), `sieve-persistence` (redirects), SOGo forwards, `mailbox-access` (folder ACLs), quarantine notification routing |
 | **Credentials are being captured at login** | `credential-access` (auth code changed, `custom-theme.js`, nginx mirroring), `ui-injection`, `webshell`, webroot drift in `30_persistence/` |
 | **Someone keeps admin access after a password reset** | `admin-persistence`, `api-persistence`, domain admins, FIDO2 keys, app passwords, `credential-persistence` (static master user), `account-persistence` (recovery addresses) |

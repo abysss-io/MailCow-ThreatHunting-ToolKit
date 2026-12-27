@@ -76,6 +76,7 @@ and every domain and address is reserved for documentation (`*.example`, `192.0.
 |---|---|---|
 | Initial access | password spray from `198.51.100.23`, logins to `sales@example.org` from `203.0.113.66`, path traversal and `python-requests` in nginx logs | audit-log, authentication (indicator IP), exploitation, tooling |
 | Code execution | sync job with `pipemess` in JSON and legacy `custom_params`, Perl in `regextrans2`, the logged API call with a base64 payload, `vars.local.inc.php` re-enabling `pipemess`, webshell in the webroot, PHP `auto_prepend_file` | CRITICAL db-persistence, config-persistence, webshell, audit-log |
+| Code execution (domain admin) | a domain-wide footer with a template macro (CVE-2026-125757) next to a benign footer that must stay quiet | CRITICAL db-persistence |
 | Persistence (database) | trigger on the UI `logs` table, a scheduled event, a UDF, a rogue admin and domain admin, a FIDO2 key, an API key with IP checks off, `user_acl.syncjobs`, a plain-HTTP identity provider, a query log written into the socket volume | CRITICAL/HIGH db-persistence, admin-persistence, api-persistence, credential-access |
 | Persistence (mailcow) | malicious hook, rogue ofelia job, look-alike `postfix` image, static Dovecot master user, `API_KEY` open to `0.0.0.0/0`, Redis published on every interface | config-persistence, scheduler-persistence, supply-chain, credential-persistence, exposure |
 | Credential access | auth script changed to write data, `custom-theme.js` reading cookies, nginx `mirror`, script in the UI imprint text | CRITICAL credential-access, ui-injection |
@@ -86,8 +87,8 @@ and every domain and address is reserved for documentation (`*.example`, `192.0.
 
 ## The result
 
-A run ends with verdict **COMPROMISE INDICATED** and about 35 CRITICAL, 33 HIGH, 20 MEDIUM, 5 LOW and 8 INFO
-findings (exit code 3), followed by `68 passed, 0 failed` from `assert.sh demo`. The **Critical** filter of the
+A run ends with verdict **COMPROMISE INDICATED** and about 36 CRITICAL, 33 HIGH, 21 MEDIUM, 6 LOW and 8 INFO
+findings (exit code 3), followed by `75 passed, 0 failed` from `assert.sh demo`. The **Critical** filter of the
 HTML report gives the triage list:
 
 <p align="center"><img src="images/report-critical-filter.png" alt="Report filtered to critical findings" width="900"></p>

@@ -21,6 +21,9 @@ INSERT INTO alias (address, goto, domain, active, created) VALUES
   ('postmaster@example.org', 'it-ops@example.org',                'example.org', 1, '2024-06-03 09:30:00'),
   ('press@example.org',      'press-desk@agency.example.com',     'example.org', 1, '2025-02-11 10:15:00');
 
+INSERT INTO domain_wide_footer (domain, html, plain) VALUES
+  ('example.org', '<p>{= from_name =}<br>Example Org, 100% independent</p>', '{= from_name =}\nExample Org');
+
 INSERT INTO api (api_key, description, allow_from, skip_ip_check, access, active, created) VALUES
   ('BASELINE0000AUTOMATION0000KEY0000000000', 'monitoring', '192.0.2.5', 0, 'ro', 1, '2024-07-01 08:00:00');
 

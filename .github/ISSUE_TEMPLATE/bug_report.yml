@@ -5,6 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
+        **This issue is public.** Replace host names, domains, mail addresses and IP addresses before you post.
         Do **not** attach the evidence package or REPORT files: they contain mail metadata and account names.
         Security issues in the kit go through SECURITY.md, not here.
   - type: input

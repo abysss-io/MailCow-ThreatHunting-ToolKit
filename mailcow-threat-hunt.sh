@@ -7,7 +7,7 @@
 set -uo pipefail
 umask 077
 
-MCTH_VERSION="1.1.0"
+MCTH_VERSION="1.2.0"
 MCTH_NAME="MailCow Threat Hunting Toolkit"
 MCTH_VENDOR="ABYSSS"
 MCTH_URL="https://abysss.io"
@@ -18,7 +18,8 @@ $MCTH_NAME $MCTH_VERSION - by $MCTH_VENDOR ($MCTH_URL)
 
 Read-only threat hunt for a mailcow-dockerized host: database persistence (sync jobs, triggers, events, UDFs,
 admins, domain admins, API keys, aliases, BCC maps, transports, sieve, SOGo forwards, Pushover, sender ACLs,
-recovery addresses, identity providers), mailcow.conf posture, Redis posture and quarantine redirects,
+recovery addresses, identity providers, domain-wide footers), the installed release against mailcow's published
+advisories, mailcow.conf posture, Redis posture and quarantine redirects,
 ofelia/cron/systemd schedulers, mailcow hooks, webroot and authentication-code drift, nginx/PHP/SOGo/unbound
 overrides, mailbox ACL delegation, image provenance, container and host filesystem changes, unowned and
 back-dated binaries, process masquerading, hidden SSH servers, egress, and every log source mailcow keeps.
@@ -143,6 +144,77 @@ compose_images(){
          img=$0; sub(/^[ \t]+image:[ \t]*/,"",img); sub(/[ \t]+#.*$/,"",img); gsub(/["\047]/,"",img); print svc "\t" img; svc=""
        }'
 }
+# Domain-wide footer on stdin -> one template tag per line, without the "{= name =}" placeholders mailcow documents.
+# rspamd's delimiters are {% %} and {= =}; an unterminated tag is reported up to the end of the text.
+footer_tags(){
+  tr '\n\r\t' '   ' | awk '{
+    s = $0
+    while (match(s, /[{][%=]/)) {
+      close_tag = substr(s, RSTART + 1, 1) "}"
+      rest = substr(s, RSTART + 2)
+      n = index(rest, close_tag)
+      tag = (n ? substr(rest, 1, n - 1) : rest)
+      if (!(close_tag == "=}" && n && tag ~ /^-? *[A-Za-z0-9_]+ *-?$/)) print "{" substr(close_tag, 1, 1) tag (n ? close_tag : "")
+      if (!n) break
+      s = substr(rest, n + 2)
+    }
+  }'
+}
+# footer_tags output on stdin -> true when a tag can run code. Macro default values and filter arguments are evaluated
+# outside the template sandbox (CVE-2026-125757); the names are what such code reaches for, matched outside quoted text.
+footer_runs_code(){
+  local tags; tags=$(cat)
+  printf '%s\n' "$tags" | gq -iE '^[{]%-? *(macro|filter|call|import|include|extends)([^a-z0-9_]|$)' && return 0
+  printf '%s\n' "$tags" | sed -E "s/\"[^\"]*\"|'[^']*'/\"\"/g" | gq -iE \
+    '(^|[^a-z0-9_])((os|io|ffi|debug|package|string|_g|rspamd[a-z_]*) *[.[]|(execute|popen|loadstring|loadfile|dofile|load|require|getfenv|setfenv|getmetatable|setmetatable|rawget) *[("[])'
+}
+# "2026-11b-3-g1a2b3c4" -> "2026-11b"; nothing for a bare commit id
+mc_release(){ printf '%s\n' "$1" | grep -oE '^20[0-9]{2}-[0-9]{2}[a-z]?' | head -1; }
+# mailcow-dockerized advisories: first fixed release|severity|id|summary
+# https://github.com/mailcow/mailcow-dockerized/security/advisories
+MC_ADVISORIES_DATE=2026-12-27
+mc_advisories(){ cat <<'EOF'
+2026-12|high|GHSA-84cv-59h8-6554|FIDO2 passwordless login ignores a disabled mailbox
+2026-12|high|GHSA-73v2-g9fm-rj8j|stored XSS in the Pushover settings
+2026-12|medium|GHSA-w97q-3mhw-6pjm|per-mailbox DAV and ActiveSync restrictions can be bypassed
+2026-12|medium|GHSA-58v9-r28q-5cvm|sender impersonation across domains through extend_sender_acl
+2026-12|low|GHSA-wgf9-r8mw-jxp6|alias addresses of other domains disclosed in the SOGo user view
+2026-11|critical|CVE-2026-125757|code execution in rspamd through the domain-wide footer (domain admin)
+2026-11|high|GHSA-rpvp-3pw9-3vcw|failed ActiveSync, DAV and autodiscover logins are never banned
+2026-11|medium|GHSA-xvvm-8287-x8f9|TOTP codes can be brute-forced with a known password
+2026-11|medium|GHSA-6v9c-2j28-pfhv|app-password permission enforced only in the web interface
+2026-11|low|GHSA-vv9q-w88c-j8h7|quarantine metadata of other domains disclosed
+2026-07b|low|GHSA-9x37-r659-wxq8|OAuth 2.0 authorization codes issued without a login
+2026-07a|high|GHSA-xrq6-h4qm-x38v|stored XSS in the admin log tables through mail headers
+2026-07a|high|GHSA-5928-v56c-g8x5|SMTP command injection in quarantine release
+2026-07a|high|GHSA-76cm-26jx-jmhr|stored XSS in the mailbox full name, domain admin to super admin
+2026-07a|medium|GHSA-5r27-4qj3-354f|domain admin SSO tokens can be replayed
+2026-03b|critical|CVE-2026-40872|stored XSS in the autodiscover logs
+2026-03b|high|CVE-2026-40871|second-order SQL injection in the quarantine category (API)
+2026-03b|high|CVE-2026-40873|stored XSS in quarantine attachment names
+2026-03b|high|CVE-2026-40875|stored XSS in the login history
+2026-03b|medium|CVE-2026-40874|missing authorization when deleting forwarding hosts
+2026-03b|low|CVE-2026-40878|parameter injection on the login page
+2025-07|critical|CVE-2025-53909|template injection in quota and quarantine notifications
+2025-01a|high|CVE-2025-25198|password reset poisoning
+2025-01|high|CVE-2024-56529|session fixation in the web panel
+2024-07|high|CVE-2024-41959|XSS in the API logs
+2024-07|medium|CVE-2024-41958|two-factor authentication bypass
+2024-07|low|CVE-2024-41960|XSS in the relay host settings
+2024-04|medium|CVE-2024-31204|XSS in the exception handler
+2024-04|medium|CVE-2024-30270|path traversal and code execution (admin)
+2024-01c|high|CVE-2024-24760|container ports reachable from the local network
+2024-01|medium|CVE-2024-23824|denial of service through a crafted logo image
+2023-11|high|CVE-2023-49077|XSS in the quarantine view
+2023-05a|high|CVE-2023-34108|Dovecot variables manipulated through crafted passwords
+2023-03|high|CVE-2023-26490|shell command injection through imapsync XOAUTH2
+2022-09|medium|CVE-2022-39258|phishing through the bundled Swagger UI
+2022-06a|critical|CVE-2022-31138|code execution through hidden imapsync options
+2022-05d|critical|CVE-2022-31245|code execution through imapsync pipemess
+EOF
+}
+# mc_affected RELEASE -> the advisories fixed after it. Releases are YYYY-MM plus a letter, so byte order is release order.
+mc_affected(){ mc_advisories | LC_ALL=C awk -F'|' -v r="$1" '($1 "") > (r "")'; }
 
 # Sourcing the script (tests) stops here: helpers only, nothing runs.
 [[ "${BASH_SOURCE[0]}" != "$0" ]] && return 0
@@ -291,7 +363,8 @@ mq(){ # query on $1, vertical or batch as written
     "$MYSQL_BIN" -uroot --batch --raw "$DBNAME" 2>>"$ERR"
 }
 RCLI=(docker exec -i -e REDISCLI_AUTH "$C_REDIS" redis-cli)
-rc(){ [ -n "$C_REDIS" ] || return 1; "${RCLI[@]}" "$@" 2>>"$ERR" | tr -d '\r'; }
+# </dev/null: docker exec -i would otherwise swallow the input of the while-read loops that call rc
+rc(){ [ -n "$C_REDIS" ] || return 1; "${RCLI[@]}" "$@" </dev/null 2>>"$ERR" | tr -d '\r'; }
 
 {
   echo "hunt_start_utc=$(date -u +%FT%TZ)"
@@ -483,6 +556,33 @@ if [ "$GIT_OK" -eq 1 ]; then
   DIRTY=$(mgit status --porcelain 2>/dev/null | grep -vE '^\?\? (data/|mailcow\.conf|\.env)|^ M data/assets/ssl-example/|^ M data/conf/postfix/main\.cf$' | head -30)
   [ -n "$DIRTY" ] && finding HIGH medium supply-chain T1565.001 \
     "Tracked mailcow files differ from the git checkout" "$INV/git_state.txt" "$(printf '%s' "$DIRTY" | head -5 | tr '\n' ';')"
+fi
+
+# The installed release against mailcow's published advisories. An old release is exposure, never proof of a
+# compromise, so nothing here is CRITICAL.
+R_MCVER=$( [ -n "$MC" ] && [ -d "$MC/.git" ] && mgit describe --tags --always 2>/dev/null; true)
+MC_RELEASE=$(mc_release "$R_MCVER")
+if [ -z "$MC_RELEASE" ]; then
+  mcv=$(grep -aoE "MAILCOW_GIT_VERSION=\"[^\"]+\"" "$MC/data/web/inc/app_info.inc.php" 2>/dev/null | tail -1 | cut -d'"' -f2)
+  MC_RELEASE=$(mc_release "$mcv"); [ -n "$R_MCVER" ] || R_MCVER="$mcv"
+fi
+if [ -n "$MC_RELEASE" ]; then
+  adv="$INV/mailcow_advisories.txt"
+  { echo "installed release: $MC_RELEASE (${R_MCVER})"
+    echo "advisories known to this kit up to $MC_ADVISORIES_DATE and fixed after that release"
+    echo "fixed in|severity|advisory|summary"; mc_affected "$MC_RELEASE"; } > "$adv"
+  adv_n=$(mc_affected "$MC_RELEASE" | wc -l)
+  adv_crit=$(mc_affected "$MC_RELEASE" | awk -F'|' '$2=="critical"' | wc -l)
+  adv_high=$(mc_affected "$MC_RELEASE" | awk -F'|' '$2=="high"' | wc -l)
+  adv_worst=$(mc_affected "$MC_RELEASE" | awk -F'|' '$2=="critical" || $2=="high" {printf "%s %s (fixed in %s); ", $3, $4, $1}')
+  adv_fix=$(mc_advisories | cut -d'|' -f1 | LC_ALL=C sort | tail -1)
+  if [ "$adv_n" -gt 0 ]; then
+    sev=LOW; [ "$adv_high" -gt 0 ] && sev=MEDIUM; [ "$adv_crit" -gt 0 ] && sev=HIGH
+    finding "$sev" high exposure T1190 "mailcow $MC_RELEASE is affected by $adv_n published advisories ($adv_crit critical, $adv_high high)" "$adv" \
+      "update to $adv_fix or later. This says the server could be attacked, not that it was: ${adv_worst:-see the evidence file}"
+  else
+    finding INFO high exposure - "mailcow $MC_RELEASE has the fix for every advisory known to this kit" "$adv" "advisory list of $MC_ADVISORIES_DATE; check for newer ones"
+  fi
 fi
 
 # Containers that are not part of the mailcow project but restart automatically = rogue workload
@@ -691,7 +791,27 @@ if mq 'SELECT 1;' >/dev/null 2>&1; then
       "custom_params code execution often creates a job, lets the runner execute it and deletes it; a mailbox migration also creates many - check the UI audit log for who created them"
   fi
 
-  # --- 3. triggers, events, routines and views: mailcow ships none of the first three
+  # --- 3. domain-wide footers: before 2026-11 rspamd ran them through a template engine on every outgoing message, so a
+  # domain admin could store code there (CVE-2026-125757). The row outlives the update, which makes it evidence.
+  if tbl domain_wide_footer; then
+    mq "SELECT * FROM domain_wide_footer\G" > "$DBD/domain_footers.txt" 2>>"$ERR"
+    FOOTERS=$(for c in html plain; do
+      mqn "SELECT CONCAT(domain,'|','$c','|',REPLACE(REPLACE($c,'\r',' '),'\n',' ')) FROM domain_wide_footer WHERE $c LIKE '%{\\%%' OR $c LIKE '%{=%';"
+    done)
+    while IFS='|' read -r dom part body; do
+      [ -n "$dom" ] || continue
+      tags=$(printf '%s' "$body" | footer_tags); [ -n "$tags" ] || continue
+      if printf '%s\n' "$tags" | footer_runs_code; then
+        finding CRITICAL high db-persistence T1059 "Domain-wide footer of $dom carries template code that can run commands ($part)" "$DBD/domain_footers.txt" \
+          "$(printf '%s\n' "$tags" | head -5 | tr '\n' ' ' | cut -c1-300) - before mailcow 2026-11 this ran in the shared rspamd container on every outgoing message (CVE-2026-125757); later releases no longer run it. Ask who set it: a footer has no ordinary use for this"
+      else
+        finding LOW low db-persistence T1059 "Domain-wide footer of $dom uses template logic beyond mailcow's placeholders ($part)" "$DBD/domain_footers.txt" \
+          "$(printf '%s\n' "$tags" | head -5 | tr '\n' ' ' | cut -c1-300) - usually conditional signature text; mailcow 2026-11 and later no longer evaluate it"
+      fi
+    done <<< "$FOOTERS"
+  fi
+
+  # --- 4. triggers, events, routines and views: mailcow ships none of the first three
   # mailcow's init_db creates one trigger (sogo_update_password) and three daily clean-up events;
   # they are kept apart by name AND body so a hijacked stock object is still reported.
   STOCK_TRG="TRIGGER_NAME='sogo_update_password' AND ACTION_STATEMENT REGEXP '^BEGIN[[:space:]]*UPDATE mailbox SET password = NEW.c_password WHERE NEW.c_uid = username;[[:space:]]*END$'"
@@ -741,7 +861,7 @@ if mq 'SELECT 1;' >/dev/null 2>&1; then
         [ -n "$vn" ] && finding MEDIUM low db-persistence T1546 "View '$vn' is not a stock mailcow view or has an unexpected definer" "$DBD/views.txt" "definer=$vd security=$vs"
       done
 
-  # --- 4. database accounts
+  # --- 5. database accounts
   mq "SELECT User, Host, plugin, password_expired, is_role FROM mysql.user\G" > "$DBD/mysql_users.txt" 2>>"$ERR"
   mq "SELECT CONCAT(User,'@',Host) u, Super_priv, File_priv, Process_priv, Grant_priv FROM mysql.user\G" >> "$DBD/mysql_users.txt" 2>>"$ERR"
   mqn "SELECT CONCAT(User,'@',Host) FROM mysql.user;" | while read -r u; do
@@ -754,7 +874,7 @@ if mq 'SELECT 1;' >/dev/null 2>&1; then
     [ -n "$u" ] && finding HIGH medium db-account T1136 "Unexpected MariaDB account: $u" "$DBD/mysql_users.txt" "not a stock mailcow account"
   done
 
-  # --- 5. credential and admin persistence
+  # --- 6. credential and admin persistence
   for t in admin domain_admins api app_passwd oauth2_clients; do
     tbl "$t" && mq "SELECT * FROM \`$t\`\G" | redact_vertical > "$DBD/tbl_$t.txt" 2>>"$ERR"
   done
@@ -803,7 +923,7 @@ if mq 'SELECT 1;' >/dev/null 2>&1; then
     [ "${n:-0}" -gt 0 ] && finding MEDIUM low api-persistence T1098 "$n OAuth2 client(s) registered" "$DBD/tbl_oauth2_clients.txt" "review redirect URIs"
   fi
 
-  # --- 6. rights an intruder grants to come back: domain admins, second factors, sync-job rights
+  # --- 7. rights an intruder grants to come back: domain admins, second factors, sync-job rights
   tbl domain_admins && mqn "SELECT CONCAT_WS('|',username,domain,active,created) FROM domain_admins WHERE created >= '$SINCE';" 2>/dev/null \
     | while IFS='|' read -r u d act cre; do
         [ -n "$u" ] && finding HIGH medium admin-persistence T1098 "Domain administrator '$u' for $d created on $cre (after $SINCE)" "$DBD/tbl_domain_admins.txt" \
@@ -823,7 +943,7 @@ if mq 'SELECT 1;' >/dev/null 2>&1; then
       "sync-job options are a code-execution surface; $(head -3 "$DBD/user_acl_syncjobs.txt" | tr '\n' ' ')"
   fi
 
-  # --- 7. external identity provider: whoever controls it can sign in as any mailbox that uses it
+  # --- 8. external identity provider: whoever controls it can sign in as any mailbox that uses it
   if tbl identity_provider; then
     mqn "SELECT CONCAT_WS('|',\`key\`,IF(\`key\` REGEXP 'secret|pass|token', '<redacted>', REPLACE(REPLACE(\`value\`,'|','%7C'),'\n',' ')),COALESCE(modified,created))
          FROM identity_provider WHERE \`value\`<>'';" > "$DBD/identity_provider.txt" 2>>"$ERR"
@@ -843,7 +963,7 @@ if mq 'SELECT 1;' >/dev/null 2>&1; then
     fi
   fi
 
-  # --- 8. MariaDB code execution: UDFs loaded from shared libraries, query logs written into a served path
+  # --- 9. MariaDB code execution: UDFs loaded from shared libraries, query logs written into a served path
   mq "SELECT * FROM mysql.func\G" > "$DBD/mysql_udf.txt" 2>>"$ERR"
   n=$(mqn "SELECT COUNT(*) FROM mysql.func;" | tail -1)
   [ "${n:-0}" -gt 0 ] && finding CRITICAL high db-persistence T1505.001 "$n user-defined function(s) loaded into MariaDB from shared libraries" "$DBD/mysql_udf.txt" \
@@ -2251,8 +2371,6 @@ sort_findings(){ awk -F'\t' 'NR>1' "$FINDINGS" | awk -F'\t' '
 
 R_HOST=$(hostname -f 2>/dev/null || hostname)
 R_OS=$( . /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-unknown}")
-R_MCVER=$( [ -n "$MC" ] && [ -d "$MC/.git" ] && mgit describe --tags --always 2>/dev/null; true)
-[ -n "$R_MCVER" ] || R_MCVER=$(grep -aoE "MAILCOW_GIT_VERSION=\"[^\"]+\"" "$MC/data/web/inc/app_info.inc.php" 2>/dev/null | cut -d'"' -f2)
 R_DB=$(mq 'SELECT 1;' >/dev/null 2>&1 && echo reachable || echo UNREACHABLE)
 R_REDIS=$(rc PING 2>/dev/null | gq PONG && echo reachable || echo UNREACHABLE)
 R_NCONT=$(wc -l < "$INV/containers.tsv" 2>/dev/null || echo 0)
@@ -2268,11 +2386,12 @@ else
   R_VERDICT="NO CRITICAL OR HIGH FINDINGS"
   R_TEXT="A clean run is evidence of absence only for what was reachable: check the Coverage section for anything that could not be read."
 fi
-COVERAGE="imapsync rows, schema and command-running options (raw, JSON and legacy custom_params, regextrans2, sync sources), database triggers, events, routines, views, UDFs and query-log paths, MariaDB accounts, admins, domain admins, FIDO2 keys, sync-job rights, API keys, app passwords, OAuth clients, identity providers, aliases, BCC and recipient maps, transports, relayhosts, sender ACLs, forwarding hosts, filter allow-lists, Pushover notifications, password-recovery addresses, sieve redirects in the database and on disk, global sieve, mailbox ACL delegation, SOGo profile forwards and {PLAIN} SSO passwords, mailcow.conf posture (static master user, API keys, published ports), image provenance against the compose files, authentication-code drift, nginx includes, PHP auto-prepend, SOGo proxy trust and theme scripts, postfix BCC and mynetworks overrides, unbound forwarders, Redis posture (protected configs, persistence path, replication, modules, ACL users), quarantine notification routing, UI script injection, Fail2ban allow-list, per-sender submission volume, ofelia job labels, host and container cron (two hops deep), systemd units and timers, container configuration, environment and layer diffs, setuid files, shared-volume staging, SOPE product bundles, webroot drift against git and vars.local.inc.php, mailcow hooks by content, magic and inode birth time, hook executions, scheduled container restarts, process argv[0] masquerade across the host and every container, host executables, scripts and symlinks no package owns, back-dated files, socket owners failing package verification, listeners on Docker bridge gateways, SSH banners from non-packaged listeners, live sockets and port 465 egress, Redis lists including the mailcow UI audit log, container logs, SOGo/nginx traversal patterns, Dovecot master-user logins, host logs, rotated logs, root's mailbox and shell histories, plus every supplied indicator."
+COVERAGE="the installed release against mailcow's published advisories (list of $MC_ADVISORIES_DATE), imapsync rows, schema and command-running options (raw, JSON and legacy custom_params, regextrans2, sync sources), template code in domain-wide footers, database triggers, events, routines, views, UDFs and query-log paths, MariaDB accounts, admins, domain admins, FIDO2 keys, sync-job rights, API keys, app passwords, OAuth clients, identity providers, aliases, BCC and recipient maps, transports, relayhosts, sender ACLs, forwarding hosts, filter allow-lists, Pushover notifications, password-recovery addresses, sieve redirects in the database and on disk, global sieve, mailbox ACL delegation, SOGo profile forwards and {PLAIN} SSO passwords, mailcow.conf posture (static master user, API keys, published ports), image provenance against the compose files, authentication-code drift, nginx includes, PHP auto-prepend, SOGo proxy trust and theme scripts, postfix BCC and mynetworks overrides, unbound forwarders, Redis posture (protected configs, persistence path, replication, modules, ACL users), quarantine notification routing, UI script injection, Fail2ban allow-list, per-sender submission volume, ofelia job labels, host and container cron (two hops deep), systemd units and timers, container configuration, environment and layer diffs, setuid files, shared-volume staging, SOPE product bundles, webroot drift against git and vars.local.inc.php, mailcow hooks by content, magic and inode birth time, hook executions, scheduled container restarts, process argv[0] masquerade across the host and every container, host executables, scripts and symlinks no package owns, back-dated files, socket owners failing package verification, listeners on Docker bridge gateways, SSH banners from non-packaged listeners, live sockets and port 465 egress, Redis lists including the mailcow UI audit log, container logs, SOGo/nginx traversal patterns, Dovecot master-user logins, host logs, rotated logs, root's mailbox and shell histories, plus every supplied indicator."
 coverage_gaps(){
   [ "$QUICK" -eq 1 ] && echo "--quick was used: container layer diffs, setuid sweeps and the vmail sieve/ACL walk were skipped."
   [ -s "$ERR" ] && echo "$(wc -l < "$ERR") tool error(s) recorded in 00_meta/errors.log - check for skipped sources."
   [ "$R_DB" = reachable ] || echo "The database was unreachable: every DB-backed persistence check was skipped."
+  [ -n "$MC_RELEASE" ] || echo "The mailcow release could not be determined: it was not compared with the published advisories."
   [ "$R_REDIS" = reachable ] || echo "Redis was unreachable: the mailcow UI audit log was not hunted."
   return 0
 }

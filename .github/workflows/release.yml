@@ -1,0 +1,29 @@
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check that the tag matches the script version
+        run: ./mailcow-threat-hunt.sh --version | grep -qF " ${GITHUB_REF_NAME#v} "
+      - name: Unit tests
+        run: tests/unit.sh
+      - name: Checksum
+        run: sha256sum mailcow-threat-hunt.sh | tee mailcow-threat-hunt.sh.sha256
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="$(awk -v v="${GITHUB_REF_NAME#v}" 'index($0, "## [" v "]") == 1 {f=1; next} /^## \[|^\[[0-9]/ {f=0} f' CHANGELOG.md)"
+          gh release create "$GITHUB_REF_NAME" mailcow-threat-hunt.sh mailcow-threat-hunt.sh.sha256 \
+            --verify-tag --title "MailCow Threat Hunting Toolkit $GITHUB_REF_NAME" --notes "$notes"

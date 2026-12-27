@@ -3,6 +3,28 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-27
+
+Adds a check for **CVE-2026-125757**, the critical mailcow flaw that let a domain administrator run commands in the
+shared rspamd container through the domain-wide footer. mailcow fixed it in 2026-11. Updating closes the hole; this
+release shows whether someone stored code there first.
+
+### Added
+
+- **Domain-wide footers:** reads `domain_wide_footer` (`html` and `plain`). Template code that can run commands is
+  CRITICAL, other template logic is LOW, and mailcow's documented `{= name =}` placeholders are never flagged.
+- **Installed release:** compares the mailcow version with the project's published advisories, including the five
+  fixed in 2026-12. HIGH when a critical advisory applies, MEDIUM for a high one, never CRITICAL: an old version is
+  exposure, not proof of a compromise.
+- Releases carry the script with a SHA-256 checksum, and the quick start verifies it.
+- `tests/lab/seed.sh` and `assert.sh` work on mailcow releases before the 2026-11 sync-job schema.
+
+### Fixed
+
+- Redis: only the first string or hash key was read, because `docker exec -i` consumed the rest of the key list. Which
+  keys were skipped depended on the scan order. Every key is now collected and searched for indicators. Re-run the
+  hunt if you relied on 1.0.0 or 1.1.0 for Redis coverage.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
@@ -70,5 +92,6 @@ First public release by [ABYSSS](https://abysss.io).
 - Unit tests, a reproducible lab test against a real mailcow and a one-command demo sandbox, all run in CI.
 - Contributing guide, security policy, code of conduct, issue and pull-request templates.
 
+[1.2.0]: https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/tag/v1.2.0
 [1.1.0]: https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/tag/v1.1.0
 [1.0.0]: https://github.com/abysss-io/MailCow-ThreatHunting-ToolKit/releases/tag/v1.0.0

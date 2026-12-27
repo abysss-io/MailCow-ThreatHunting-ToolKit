@@ -138,5 +138,47 @@ eq "compose images" "mysql-mailcow=mariadb:10.11 dovecot-mailcow=ghcr.io/mailcow
    "$(printf '%s\n' "$COMPOSE" | compose_images | tr '\t' '=' | tr '\n' ' ' | sed 's/ $//')"
 eq "compose images 2-space" "web=nginx:1" "$(printf 'services:\n  web:\n    image: nginx:1\n    ports:\n      - 80\n' | compose_images | tr '\t' '=')"
 
+# --- footer_tags drops mailcow's documented placeholders and returns everything else rspamd would have evaluated
+ft(){ printf '%s' "$1" | footer_tags; }
+eq "footer placeholders only"   "" "$(ft '<p>{= from_name =} {=auth_user=}</p>
+Tel. {= phone =}')"
+eq "footer without tags"        "" "$(ft '<style>a{color:red}</style> 100% {{ not_a_tag }}')"
+eq "footer conditional"         "{% if phone %} {% endif %}" "$(ft '{% if phone %}Tel. {= phone =}{% endif %}' | tr '\n' ' ' | sed 's/ $//')"
+eq "footer expression"          "{= from_name .. 'x' =}" "$(ft "a {= from_name .. 'x' =} b")"
+eq "footer tag across lines"    "{% macro p(a=1) %}" "$(ft '{% macro
+p(a=1) %}')"
+eq "footer unterminated tag"    "{% if x" "$(ft 'text {% if x')"
+eq "footer empty input"         "" "$(ft '')"
+if command -v mawk >/dev/null 2>&1; then
+  eq "footer_tags under mawk"   "{% endif %}" "$(printf '{= a =}{%% endif %%}' | ( awk(){ mawk "$@"; }; footer_tags ))"
+fi
+
+# --- footer_runs_code separates command execution from conditional signature text
+frc(){ printf '%s' "$1" | footer_tags | footer_runs_code && echo code || echo text; }
+eq "footer macro default"       code "$(frc '{% macro p(a=os.execute("id")) %}{% endmacro %}')"
+eq "footer trimmed macro"       code "$(frc '{%- MACRO p(a=1) -%}{%- endmacro -%}')"
+eq "footer filter block"        code "$(frc '{% filter pad(io.popen("id")) %}x{% endfilter %}')"
+eq "footer expression call"     code "$(frc '{= os.execute("id") =}')"
+eq "footer load without parens" code "$(frc '{= load "x" =}')"
+eq "footer conditional is text" text "$(frc '{% if phone %}Tel. {= phone =}{% endif %}')"
+eq "footer quoted name is text" text "$(frc '{% if from_domain == "io.example" %}x{% endif %}')"
+eq "footer placeholder is text" text "$(frc '{= from_name =}')"
+
+# --- mc_release and mc_affected compare the installed release with the advisory table
+eq "release from tag"           "2026-11b" "$(mc_release 2026-11b)"
+eq "release from describe"      "2026-07" "$(mc_release 2026-07-14-g1a2b3c4d)"
+eq "release from bare commit"   "" "$(mc_release 1a2b3c4d)"
+eq "release empty"              "" "$(mc_release '')"
+adv_has(){ grep -qF "|$2|" < <(mc_affected "$1") && echo affected || echo fixed; }
+eq "footer flaw before 2026-11" affected "$(adv_has 2026-10 CVE-2026-125757)"
+eq "footer flaw letter release" affected "$(adv_has 2026-09a CVE-2026-125757)"
+eq "footer flaw in 2026-11"     fixed    "$(adv_has 2026-11 CVE-2026-125757)"
+eq "footer flaw in 2026-11b"    fixed    "$(adv_has 2026-11b CVE-2026-125757)"
+eq "letter fix, plain release"  affected "$(adv_has 2026-07 GHSA-5928-v56c-g8x5)"
+eq "letter fix, same letter"    fixed    "$(adv_has 2026-07a GHSA-5928-v56c-g8x5)"
+eq "December fixes on 2026-11b" 5 "$(mc_affected 2026-11b | wc -l | tr -d ' ')"
+eq "future release"             0 "$(mc_affected 2099-01 | wc -l | tr -d ' ')"
+eq "advisory rows well formed"  0 "$(mc_advisories | grep -cvE '^20[0-9]{2}-[0-9]{2}[a-z]?\|(critical|high|medium|low)\|(CVE-[0-9]{4}-[0-9]+|GHSA(-[0-9a-z]{4}){3})\|[^|]+$')"
+
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

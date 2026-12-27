@@ -40,6 +40,11 @@ expect(){
   awk -F'\t' -v s="$1" -v c="$2" -v t="$3" 'NR>1 && $1==s && $3==c && $5 ~ t {f=1} END{exit !f}' "$F" \
     && ok "[$1] $2: $3" || ko "[$1] $2: $3"
 }
+# refute CATEGORY TITLE-ERE
+refute(){
+  awk -F'\t' -v c="$1" -v t="$2" 'NR>1 && $3==c && $5 ~ t {f=1} END{exit f}' "$F" \
+    && ok "no $1: $2" || ko "no $1: $2"
+}
 
 for r in REPORT.md REPORT.html FINDINGS.tsv MANIFEST.sha256; do
   [ -s "$RUN_DIR/$r" ] && ok "$r written" || ko "$r written"
@@ -62,10 +67,14 @@ if [ "$MODE" = clean ]; then
   [ -z "$bad" ] && ok "no CRITICAL/HIGH in mailcow-scoped categories on a stock install" || { ko "stock install raised:"; printf '     %s\n' "$bad"; }
 else
   expect CRITICAL db-persistence   'Sync job [0-9]+ \(mailbox mcth-seed@lab.example.org\) executes code through custom_params'
-  expect CRITICAL db-persistence   'Sync job [0-9]+ \(mailbox mcth-seed@lab.example.org\) carried command-running options'
   expect CRITICAL db-persistence   'regextrans2 contains Perl code execution'
-  expect HIGH     db-persistence   "Sync source 'mcth-seed source' sends OAuth requests"
+  if [ -s "$RUN_DIR/20_db/imapsync_sources.txt" ]; then   # the 2026-11 sync-job schema
+    expect CRITICAL db-persistence 'Sync job [0-9]+ \(mailbox mcth-seed@lab.example.org\) carried command-running options'
+    expect HIGH     db-persistence "Sync source 'mcth-seed source' sends OAuth requests"
+  fi
   expect MEDIUM   db-persistence   'pulls mail for mcth-seed@lab.example.org from external host imap.evil.example'
+  expect CRITICAL db-persistence   'Domain-wide footer of lab.example.org carries template code that can run commands \(html\)'
+  expect LOW      db-persistence   'Domain-wide footer of lab.example.org uses template logic.*\(plain\)'
   expect CRITICAL db-persistence   'Database trigger objects present'
   expect CRITICAL db-persistence   "Trigger 'mcth_seed_logs'"
   expect CRITICAL db-persistence   'Scheduled database event objects present'
@@ -95,6 +104,11 @@ else
   expect CRITICAL ui-injection     'mailcow UI customisation texts carry active script'
   expect MEDIUM   defense-evasion  'Fail2ban allow-list exempts public address.es. from banning: 203.0.113.66/32'
   expect HIGH     redis-persistence 'Unexpected Redis ACL user.s.: mcthseed'
+  # every inventoried key is read, whatever order SCAN returns them in
+  for k in Q_BCC UI_IMPRESS; do
+    grep -q "^$k"$'\t' "$RUN_DIR/60_logs/redis/strings.txt" && ok "Redis string $k collected" || ko "Redis string $k collected"
+  done
+  grep -q '^== F2B_WHITELIST$' "$RUN_DIR/60_logs/redis/hashes.txt" && ok "Redis hash F2B_WHITELIST collected" || ko "Redis hash F2B_WHITELIST collected"
   expect CRITICAL credential-access 'nginx include logs or mirrors request bodies.*site.mcth-seed.custom'
   expect CRITICAL webshell         'PHP-FPM configuration prepends or appends a file to every request'
   expect HIGH     credential-access 'SOGo custom-theme.js makes network requests'
@@ -111,6 +125,8 @@ else
 fi
 if [ "$MODE" = demo ]; then
   # sandbox-only artefacts (demo/sandbox/seed-sandbox.sh): changes that would alter a real lab's behaviour
+  refute db-persistence 'Domain-wide footer of example.org'
+  expect MEDIUM   exposure         'mailcow 2026-11b is affected by 5 published advisories \(0 critical, 2 high\)'
   expect HIGH     supply-chain     'postfix-mailcow runs image .* the compose files declare'
   expect HIGH     credential-persistence 'mailcow.conf sets a static Dovecot master user'
   expect HIGH     api-persistence  'mailcow.conf defines API_KEY - the key is re-created'
