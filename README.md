@@ -61,8 +61,8 @@ pointer to the evidence, and a note on what a benign explanation would look like
 - **Works with or without indicators.** Every behavioural check runs with no input. Add your own indicators
   from an investigation or a threat-intel feed to hunt for them across logs, Redis, the database, processes,
   sockets and files.
-- **Tested end to end.** Unit tests, a lab test against a real mailcow and a one-command demo sandbox, all run
-  in CI on every push.
+- **Tested end to end.** Unit tests and a one-command demo sandbox run in CI on every push. A lab test against a
+  real mailcow is run by hand; see [Tested on](#tested-on).
 
 ## Quick start
 
