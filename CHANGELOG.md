@@ -24,6 +24,8 @@ release shows whether someone stored code there first.
 - Redis: only the first string or hash key was read, because `docker exec -i` consumed the rest of the key list. Which
   keys were skipped depended on the scan order. Every key is now collected and searched for indicators. Re-run the
   hunt if you relied on 1.0.0 or 1.1.0 for Redis coverage.
+- False positive on mailcow releases before 2026-11: dovecot's entrypoint changes the mode of `imapsync_runner.pl` at
+  every start. It is ignored only while the content matches the unmodified checkout.
 
 ## [1.1.0] - 2026-12-21
 

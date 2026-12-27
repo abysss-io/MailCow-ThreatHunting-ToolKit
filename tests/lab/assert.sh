@@ -35,14 +35,15 @@ F="$RUN_DIR/FINDINGS.tsv"
 PASS=0; FAIL=0
 ok(){ PASS=$((PASS+1)); printf 'ok   %s\n' "$1"; }
 ko(){ FAIL=$((FAIL+1)); printf 'FAIL %s\n' "$1"; }
+# The pattern goes through the environment: gawk drops the backslash of "\(" in a -v value, mawk keeps it
 # expect SEVERITY CATEGORY TITLE-ERE
 expect(){
-  awk -F'\t' -v s="$1" -v c="$2" -v t="$3" 'NR>1 && $1==s && $3==c && $5 ~ t {f=1} END{exit !f}' "$F" \
+  T="$3" awk -F'\t' -v s="$1" -v c="$2" 'NR>1 && $1==s && $3==c && $5 ~ ENVIRON["T"] {f=1} END{exit !f}' "$F" \
     && ok "[$1] $2: $3" || ko "[$1] $2: $3"
 }
 # refute CATEGORY TITLE-ERE
 refute(){
-  awk -F'\t' -v c="$1" -v t="$2" 'NR>1 && $3==c && $5 ~ t {f=1} END{exit f}' "$F" \
+  T="$2" awk -F'\t' -v c="$1" 'NR>1 && $3==c && $5 ~ ENVIRON["T"] {f=1} END{exit f}' "$F" \
     && ok "no $1: $2" || ko "no $1: $2"
 }
 

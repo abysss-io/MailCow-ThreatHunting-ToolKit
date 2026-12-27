@@ -293,8 +293,8 @@ Nothing is installed and nothing leaves the host.
 
 | Component | Version |
 |---|---|
-| mailcow-dockerized | **2026-11b**, MariaDB 10.11, Redis with `REDISPASS` |
-| Host | Ubuntu 24.04 LTS, Docker 29.1, Compose 2.35, mawk 1.3.4 and gawk |
+| mailcow-dockerized | **2026-11b** and **2026-07b** (the older sync-job schema), MariaDB 10.11, Redis with `REDISPASS` |
+| Host | Ubuntu 24.04 LTS with Docker 29.1 (mawk 1.3.4 and gawk); a Rocky Linux 9.9 environment with Docker 29.10 (gawk) |
 
 - A clean run on a fresh 2026-11b install raises no CRITICAL or HIGH finding on the mailcow surface, and the
   lab seeds raise every expected finding.
@@ -302,8 +302,9 @@ Nothing is installed and nothing leaves the host.
   stub service containers) and asserts every expected finding in CI on each push. Stock-install defaults are
   checked against the 2026-11b source.
 
-Older mailcow releases (before the 2026-11 sync-job rework) are handled through the legacy schema paths.
-RPM-based hosts (RHEL and its derivatives) use `rpm -qa` / `rpm -V`; those paths were not part of the test runs.
+mailcow 2026-07b was tested as a full install on Rocky Linux 9.9: a clean run and the lab seeds, through the legacy
+schema and the `rpm -qa` / `rpm -V` paths. Rocky ran as a privileged container without systemd or SELinux, so checks that
+read those have not been exercised on an RPM-based host yet. Releases older than 2026-07b are untested.
 
 ## Testing
 
@@ -371,8 +372,8 @@ behaviour, open a [false-positive report](https://github.com/abysss-io/MailCow-T
 <details>
 <summary><strong>Does it work on older mailcow releases or non-Debian hosts?</strong></summary>
 
-Releases before the 2026-11 sync-job rework are handled through the legacy schema paths. RPM-based hosts use
-`rpm -qa` / `rpm -V`. Both work, but the test runs cover only 2026-11b on Ubuntu.
+Yes, with limits. The test runs cover 2026-11b on Ubuntu 24.04 and 2026-07b on Rocky Linux 9.9, see
+[Tested on](#tested-on). Reports from other releases and distributions are very welcome.
 </details>
 
 <details>

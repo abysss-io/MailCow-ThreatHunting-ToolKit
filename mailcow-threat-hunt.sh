@@ -2056,6 +2056,14 @@ if [ "$QUICK" -eq 0 ]; then
       "$FSD/container_diff.txt" > "$FSD/container_diff_exec.txt"
     grep -avE '^(dovecot-mailcow C /usr/local/bin/(maildir_gc|optimize-fts)\.sh|postfix-mailcow C /usr/sbin/post(drop|queue|log)|postfix-mailcow C /usr/lib/postfix/libpostfix-[a-z]+\.so|rspamd-mailcow A /usr/lib/rspamd/cjson\.so)$' \
       "$FSD/container_diff_exec.txt" > "$FSD/container_diff_binaries.txt"
+    # Before 2026-11 dovecot's entrypoint also sets the mode of the sync-job runner: ignored only while the content is
+    # the checkout's own copy, which the drift check above compares with git
+    runner=/usr/local/bin/imapsync_runner.pl; runner_src="$MC/data/Dockerfiles/dovecot/imapsync_runner.pl"
+    if grep -qxF "dovecot-mailcow C $runner" "$FSD/container_diff_binaries.txt" && stock_file "$runner_src" \
+      && docker exec "$C_DOVECOT" cat "$runner" 2>/dev/null </dev/null | cmp -s - "$runner_src"; then
+      grep -vxF "dovecot-mailcow C $runner" "$FSD/container_diff_binaries.txt" > "$FSD/container_diff_binaries.tmp"
+      mv -f "$FSD/container_diff_binaries.tmp" "$FSD/container_diff_binaries.txt"
+    fi
     [ -s "$FSD/container_diff_binaries.txt" ] && finding HIGH medium filesystem T1554 \
       "Executables or persistence files added or changed inside running containers ($(wc -l < "$FSD/container_diff_binaries.txt"))" \
       "$FSD/container_diff_binaries.txt" "$(head -3 "$FSD/container_diff_binaries.txt" | tr '\n' ';' | cut -c1-300)"
